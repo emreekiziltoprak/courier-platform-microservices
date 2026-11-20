@@ -6,12 +6,12 @@ import java.util.Objects;
 import java.util.UUID;
 
 @MessageType(name = "NoCourierAvailable")
-public record NoCourierAvaliable(
+public record NoCourierAvailable(
         UUID orderId,
         String reason
 ) implements Event {
 
-    public NoCourierAvaliable {
+    public NoCourierAvailable {
         Objects.requireNonNull(orderId, "orderId cant be null");
         Objects.requireNonNull(reason, "reason cant be null");
     }
