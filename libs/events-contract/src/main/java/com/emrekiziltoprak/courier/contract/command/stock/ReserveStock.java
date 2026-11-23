@@ -1,6 +1,7 @@
-package com.emrekiziltoprak.courier.contract.command;
+package com.emrekiziltoprak.courier.contract.command.stock;
 
 import com.emrekiziltoprak.courier.contract.MessageType;
+import com.emrekiziltoprak.courier.contract.command.Command;
 import com.emrekiziltoprak.courier.contract.inventory.StockItem;
 
 import java.util.List;
@@ -11,7 +12,7 @@ import java.util.UUID;
 public record ReserveStock(List<StockItem> items, UUID orderId) implements Command {
 
     public ReserveStock {
-        Objects.requireNonNull(orderId);
+        Objects.requireNonNull(orderId, "orderId cant be null");
         items = List.copyOf(items);
         if(items.isEmpty()){
             throw new IllegalArgumentException("items cant be empty");

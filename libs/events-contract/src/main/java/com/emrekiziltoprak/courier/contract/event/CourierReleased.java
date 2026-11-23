@@ -1,4 +1,13 @@
 package com.emrekiziltoprak.courier.contract.event;
 
-public record CourierReleased() {
+import com.emrekiziltoprak.courier.contract.MessageType;
+
+import java.util.Objects;
+import java.util.UUID;
+
+@MessageType(name = "CourierReleased")
+public record CourierReleased(UUID orderId,UUID courierId) implements Event {
+    public CourierReleased {
+        Objects.requireNonNull(orderId, "orderId cant be null");
+    }
 }

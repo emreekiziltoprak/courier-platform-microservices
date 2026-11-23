@@ -1,6 +1,7 @@
-package com.emrekiziltoprak.courier.contract.command;
+package com.emrekiziltoprak.courier.contract.command.delivery;
 
 import com.emrekiziltoprak.courier.contract.MessageType;
+import com.emrekiziltoprak.courier.contract.command.Command;
 import com.emrekiziltoprak.courier.contract.geo.Location;
 
 import java.util.Objects;

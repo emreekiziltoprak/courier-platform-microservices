@@ -1,4 +1,4 @@
-package com.emrekiziltoprak.courier.contract.event.order;
+package com.emrekiziltoprak.courier.contract.event.stock;
 
 import com.emrekiziltoprak.courier.contract.MessageType;
 import com.emrekiziltoprak.courier.contract.event.Event;

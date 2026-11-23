@@ -1,6 +1,7 @@
-package com.emrekiziltoprak.courier.contract.command;
+package com.emrekiziltoprak.courier.contract.command.stock;
 
 import com.emrekiziltoprak.courier.contract.MessageType;
+import com.emrekiziltoprak.courier.contract.command.Command;
 
 import java.util.Objects;
 import java.util.UUID;

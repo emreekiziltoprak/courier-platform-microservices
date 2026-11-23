@@ -5,7 +5,7 @@ import java.util.UUID;
 
 public record UnavailableItem(UUID productId, int stock, int requestedAmount) {
     public UnavailableItem {
-        Objects.requireNonNull(productId);
+        Objects.requireNonNull(productId, "productId cant be null");
 
         if(stock >= requestedAmount) {
             throw new IllegalArgumentException("stock is greater than or equal to requested amount");

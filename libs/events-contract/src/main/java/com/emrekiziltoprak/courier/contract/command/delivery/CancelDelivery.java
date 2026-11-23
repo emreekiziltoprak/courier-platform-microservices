@@ -1,7 +1,7 @@
-package com.emrekiziltoprak.courier.contract.command;
+package com.emrekiziltoprak.courier.contract.command.delivery;
 
 import com.emrekiziltoprak.courier.contract.MessageType;
-import com.emrekiziltoprak.courier.contract.event.Event;
+import com.emrekiziltoprak.courier.contract.command.Command;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -11,6 +11,6 @@ import java.util.UUID;
 @MessageType(name = "CancelDelivery")
 public record CancelDelivery(UUID orderId) implements Command {
     public CancelDelivery {
-        Objects.requireNonNull(orderId);
+        Objects.requireNonNull(orderId, "orderId cant be null");
     }
 }

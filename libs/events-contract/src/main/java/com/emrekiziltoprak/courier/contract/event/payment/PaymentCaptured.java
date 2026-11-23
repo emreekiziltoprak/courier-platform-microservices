@@ -1,6 +1,7 @@
-package com.emrekiziltoprak.courier.contract.event;
+package com.emrekiziltoprak.courier.contract.event.payment;
 
 import com.emrekiziltoprak.courier.contract.MessageType;
+import com.emrekiziltoprak.courier.contract.event.Event;
 import com.emrekiziltoprak.courier.contract.payment.Amount;
 
 import java.util.Objects;
