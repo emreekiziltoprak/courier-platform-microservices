@@ -55,7 +55,7 @@ services:
     image: postgres:17
     container_name: courier-postgres
     ports:
-      - "5432:5432"
+      - "5434:5432"
     environment:
       POSTGRES_USER: courier_admin
       POSTGRES_PASSWORD: courier_secret
