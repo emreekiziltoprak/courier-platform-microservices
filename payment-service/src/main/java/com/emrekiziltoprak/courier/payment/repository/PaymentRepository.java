@@ -10,4 +10,6 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     /** CancelPayment and CapturePayment only carry the orderId. */
     Optional<Payment> findByOrderId(UUID orderId);
+
+
 }

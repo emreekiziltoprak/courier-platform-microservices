@@ -48,8 +48,7 @@ public class FakeBankGateway implements BankGateway {
         return new BankGatewayResult.Approved(ref);
     }
 
-    @Override
-    public BankGatewayResult capture(String authorizationRef, BigDecimal amount) {
+    public BankGatewayResult capture(String authorizationRef, Amount amount) {
         Objects.requireNonNull(authorizationRef, "authorizationRef cant be null");
         Objects.requireNonNull(amount, "amount cant be null");
         log.info("Bank captured {} on {}", amount, authorizationRef);

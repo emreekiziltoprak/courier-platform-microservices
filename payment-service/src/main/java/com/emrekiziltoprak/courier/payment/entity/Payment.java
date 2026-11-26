@@ -92,8 +92,7 @@ public class Payment {
     }
 
     /** The bank blocked the amount. */
-    public static Payment authorized(UUID orderId, UUID customerId, BigDecimal amount, Currency currency,
-                                     String authorizationRef) {
+    public static Payment authorized(UUID orderId, UUID customerId, BigDecimal amount, Currency currency, String authorizationRef) {
         Payment payment = new Payment(orderId, customerId, amount, currency, PaymentStatus.AUTHORIZED);
         payment.authorizationRef = Objects.requireNonNull(authorizationRef, "authorizationRef cant be null");
         return payment;
