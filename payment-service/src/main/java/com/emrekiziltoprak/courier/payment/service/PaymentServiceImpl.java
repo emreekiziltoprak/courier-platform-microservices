@@ -17,7 +17,6 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import javax.swing.border.Border;
 import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.Optional;
@@ -35,8 +34,17 @@ public class PaymentServiceImpl {
         Optional<Payment> payment = repository.findByOrderId(cmd.orderId());
 
         if (payment.isPresent()) {
-            return new PaymentAuthorized(cmd.orderId());
+            Payment existing = payment.get();
+            return switch (existing.getStatus()) {
+                case AUTHORIZED -> new PaymentAuthorized(cmd.orderId());
+                case AUTHORIZATION_FAILED -> new PaymentAuthorizationFailed(cmd.orderId(), existing.getFailureReason());
+                default -> throw new IllegalStateException(
+                        "unexpected status " + existing.getStatus() + " for order " + cmd.orderId());
+            };
         }
+
+        Payment newPayment = Payment.initiate(cmd.orderId(), cmd.customerId(),
+                cmd.totalAmount().totalAmount(), cmd.totalAmount().currency());
 
         BankGatewayResult result = bankGateway.authorize(
                 cmd.idempotencyKey(),
@@ -46,17 +54,14 @@ public class PaymentServiceImpl {
 
         return switch (result) {
             case BankGatewayResult.Approved approved -> {
-
-                //todo:: save payment to repository as authorized
-                Payment newPayment = Payment.authorized(cmd.orderId(), cmd.customerId(), cmd.totalAmount().totalAmount(),
-                        cmd.totalAmount().currency(), approved.authorizationRef());
-
+                newPayment.markAsAuthorized(approved.authorizationRef());
                 repository.save(newPayment);
-
                 yield new PaymentAuthorized(cmd.orderId());
             }
             case BankGatewayResult.Declined declined -> {
-                yield new PaymentAuthorizationFailed(cmd.orderId(), "");
+                newPayment.markAsAuthorizationFailed(declined.reason());
+                repository.save(newPayment);
+                yield new PaymentAuthorizationFailed(cmd.orderId(), declined.reason());
             }
             default -> throw new IllegalStateException("Unexpected value: " + result);
         };
@@ -69,19 +74,29 @@ public class PaymentServiceImpl {
         //2: if its succesful change its state to "captured"
         //3: save new payment state
 
-        Payment payment = repository.findByOrderId(cmd.orderId())
-                .orElseThrow(() -> new IllegalStateException("order couldnt be found."));
+        Optional<Payment> found = repository.findByOrderId(cmd.orderId());
+        if (found.isEmpty()) {
+            return new PaymentCaptureFailed(cmd.orderId(), "order cant be found.");
+        }
+        else {
 
-        BankGatewayResult result = bankGateway.capture(payment.getAuthorizationRef(), cmd.captureAmount());
+            Payment payment = found.get();
 
-        return switch (result) {
-            case BankGatewayResult.Captured captured -> {
-                payment.capture(cmd.captureAmount().totalAmount());
-                repository.save(payment);
-                yield new PaymentCaptured(cmd.orderId(), payment.getId(),  cmd.captureAmount());
-            }
-            case BankGatewayResult.Declined declined -> new PaymentCaptureFailed(cmd.orderId(), "");
-            default -> throw new IllegalStateException("Unexpected value: " + result);
-        };
+            BankGatewayResult result = bankGateway.capture(payment.getAuthorizationRef(), cmd.captureAmount());
+
+            return switch (result) {
+                case BankGatewayResult.Captured captured -> {
+                    payment.markAsCaptured(cmd.captureAmount().totalAmount());
+                    repository.save(payment);
+                    yield new PaymentCaptured(cmd.orderId(), payment.getId(), cmd.captureAmount());
+                }
+                case BankGatewayResult.Declined declined -> {
+                    payment.markAsCaptureFailed(declined.reason());
+                    repository.save(payment);
+                    yield new PaymentCaptureFailed(cmd.orderId(), declined.reason());
+                }
+                default -> throw new IllegalStateException("Unexpected value: " + result);
+            };
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.emrekiziltoprak.courier.payment.entity;
 
+import com.emrekiziltoprak.courier.payment.model.TransitionResult;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -10,28 +11,16 @@ import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Currency;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * One payment per order. State changes only go through the methods below,
- * so an invalid transition (e.g. cancel after capture) can't be written by accident.
- *
- * <pre>
- * AUTHORIZED ──capture──▶ CAPTURED
- *     │ └──capture rejected──▶ CAPTURE_FAILED
- *     └──cancel──▶ CANCELLED
- * AUTHORIZATION_FAILED (end state)
- * </pre>
- */
 @Entity
 @Table(name = "payment")
 @Getter
@@ -50,7 +39,6 @@ public class Payment {
     @Column(nullable = false, updatable = false, precision = 19, scale = 4)
     private BigDecimal amount;
 
-    // CHAR(3) in the table; Hibernate would otherwise expect VARCHAR and fail validation
     @JdbcTypeCode(SqlTypes.CHAR)
     @Column(nullable = false, updatable = false, length = 3)
     private String currency;
@@ -71,78 +59,129 @@ public class Payment {
     @Version
     private long version;
 
-    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    private Payment(UUID orderId, UUID customerId, BigDecimal amount, Currency currency, PaymentStatus status) {
+    private Payment(UUID orderId, UUID customerId, BigDecimal amount, Currency currency, Instant now) {
         this.id = UUID.randomUUID();
         this.orderId = Objects.requireNonNull(orderId, "orderId cant be null");
         this.customerId = Objects.requireNonNull(customerId, "customerId cant be null");
         this.amount = Objects.requireNonNull(amount, "amount cant be null");
         this.currency = Objects.requireNonNull(currency, "currency cant be null").getCurrencyCode();
-        this.status = status;
         if (amount.signum() <= 0) {
             throw new IllegalArgumentException("amount must be positive, was " + amount);
         }
+        this.status = PaymentStatus.INITIATED;
+        this.createdAt = now;
+        this.updatedAt = now;
     }
 
-    /** The bank blocked the amount. */
-    public static Payment authorized(UUID orderId, UUID customerId, BigDecimal amount, Currency currency, String authorizationRef) {
-        Payment payment = new Payment(orderId, customerId, amount, currency, PaymentStatus.AUTHORIZED);
-        payment.authorizationRef = Objects.requireNonNull(authorizationRef, "authorizationRef cant be null");
-        return payment;
+    public static Payment initiate(UUID orderId, UUID customerId, BigDecimal amount, Currency currency) {
+        return new Payment(orderId, customerId, amount, currency, Instant.now());
     }
 
-    /** The bank said no. Stored too, so a duplicate AuthorizePayment gets the same answer. */
-    public static Payment authorizationFailed(UUID orderId, UUID customerId, BigDecimal amount, Currency currency,
-                                              String reason) {
-        Payment payment = new Payment(orderId, customerId, amount, currency, PaymentStatus.AUTHORIZATION_FAILED);
-        payment.failureReason = Objects.requireNonNull(reason, "reason cant be null");
-        return payment;
-    }
-
-    /** AUTHORIZED → CAPTURED. A repeated capture is ignored. */
-    public void capture(BigDecimal captureAmount) {
-        Objects.requireNonNull(captureAmount, "captureAmount cant be null");
-        if (status == PaymentStatus.CAPTURED) {
-            return;
+    public TransitionResult markAsAuthorized(String authorizationRef) {
+        Objects.requireNonNull(authorizationRef, "authorizationRef cant be null");
+        if (status == PaymentStatus.AUTHORIZED) {
+            if (authorizationRef.equals(this.authorizationRef)) {
+                return new TransitionResult.Idempotent();
+            }
+            return new TransitionResult.Conflict(List.of(
+                    "authorization reference mismatch, expected: " + this.authorizationRef
+                            + " got: " + authorizationRef));
         }
-        requireStatus(PaymentStatus.AUTHORIZED, "capture");
-        if (captureAmount.signum() <= 0 || captureAmount.compareTo(amount) > 0) {
-            throw new IllegalArgumentException(
-                    "captureAmount must be > 0 and <= " + amount + ", was " + captureAmount);
+        if (status != PaymentStatus.INITIATED) {
+            return stale("authorization");
+        }
+        this.authorizationRef = authorizationRef;
+        transitionTo(PaymentStatus.AUTHORIZED);
+        return new TransitionResult.Applied();
+    }
+
+    public TransitionResult markAsAuthorizationFailed(String reason) {
+        Objects.requireNonNull(reason, "reason cant be null");
+        if (status == PaymentStatus.AUTHORIZATION_FAILED) {
+            return new TransitionResult.Idempotent();
+        }
+        if (status != PaymentStatus.INITIATED) {
+            return stale("authorization failure");
+        }
+        this.failureReason = reason;
+        transitionTo(PaymentStatus.AUTHORIZATION_FAILED);
+        return new TransitionResult.Applied();
+    }
+
+    public TransitionResult markAsCaptured(BigDecimal captureAmount) {
+        Objects.requireNonNull(captureAmount, "captureAmount cant be null");
+        if (captureAmount.signum() <= 0) {
+            throw new IllegalArgumentException("captureAmount must be positive, was " + captureAmount);
+        }
+        if (status == PaymentStatus.CAPTURED) {
+            if (capturedAmount.compareTo(captureAmount) == 0) {
+                return new TransitionResult.Idempotent();
+            }
+            return new TransitionResult.Conflict(List.of(
+                    "captured amount mismatch, expected: " + capturedAmount + " got: " + captureAmount));
+        }
+        if (isTerminal()) {
+            return stale("capture");
+        }
+        requireStatus(PaymentStatus.AUTHORIZED, "mark as captured");
+        if (captureAmount.compareTo(amount) > 0) {
+            return new TransitionResult.Conflict(List.of(
+                    "capture amount " + captureAmount + " exceeds authorized amount " + amount));
         }
         this.capturedAmount = captureAmount;
-        this.status = PaymentStatus.CAPTURED;
+        transitionTo(PaymentStatus.CAPTURED);
+        return new TransitionResult.Applied();
     }
 
-    /** AUTHORIZED → CAPTURE_FAILED: the bank refused to capture (e.g. card cancelled). */
-    public void markCaptureFailed(String reason) {
+    public TransitionResult markAsCaptureFailed(String reason) {
         Objects.requireNonNull(reason, "reason cant be null");
-        requireStatus(PaymentStatus.AUTHORIZED, "mark capture failed");
-        this.failureReason = reason;
-        this.status = PaymentStatus.CAPTURE_FAILED;
-    }
-
-    /**
-     * AUTHORIZED → CANCELLED. A compensation: repeating it is harmless.
-     * After capture the money is taken, so cancel is refused (that would be a refund).
-     */
-    public void cancel() {
-        if (status == PaymentStatus.CANCELLED) {
-            return;
+        if (status == PaymentStatus.CAPTURE_FAILED) {
+            return new TransitionResult.Idempotent();
         }
-        requireStatus(PaymentStatus.AUTHORIZED, "cancel");
-        this.status = PaymentStatus.CANCELLED;
+        if (isTerminal() || status == PaymentStatus.CAPTURED) {
+            return stale("capture failure");
+        }
+        requireStatus(PaymentStatus.AUTHORIZED, "mark as capture failed");
+        this.failureReason = reason;
+        transitionTo(PaymentStatus.CAPTURE_FAILED);
+        return new TransitionResult.Applied();
     }
 
-    public boolean canBeCancelled() {
-        return status == PaymentStatus.AUTHORIZED || status == PaymentStatus.CANCELLED;
+    public TransitionResult markAsCancelled() {
+        if (status == PaymentStatus.CANCELLED) {
+            return new TransitionResult.Idempotent();
+        }
+        if (isTerminal() || status == PaymentStatus.CAPTURED) {
+            return stale("cancellation");
+        }
+        requireStatus(PaymentStatus.AUTHORIZED, "mark as cancelled");
+        transitionTo(PaymentStatus.CANCELLED);
+        return new TransitionResult.Applied();
+    }
+
+    public Currency getCurrency() {
+        return Currency.getInstance(currency);
+    }
+
+    private boolean isTerminal() {
+        return status == PaymentStatus.AUTHORIZATION_FAILED
+                || status == PaymentStatus.CAPTURE_FAILED
+                || status == PaymentStatus.CANCELLED;
+    }
+
+    private TransitionResult stale(String transition) {
+        return new TransitionResult.Stale(transition + " would regress from " + status);
+    }
+
+    private void transitionTo(PaymentStatus next) {
+        this.status = next;
+        this.updatedAt = Instant.now();
     }
 
     private void requireStatus(PaymentStatus expected, String action) {
@@ -150,10 +189,5 @@ public class Payment {
             throw new IllegalStateException(
                     "cannot " + action + " payment of order " + orderId + " in status " + status);
         }
-    }
-
-    /** Stored as the ISO code; Lombok skips its own getter because this one exists. */
-    public Currency getCurrency() {
-        return Currency.getInstance(currency);
     }
 }
