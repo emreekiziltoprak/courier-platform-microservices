@@ -196,7 +196,7 @@ Every command gets an event for **each** outcome; otherwise the sender waits unt
 | `ReserveStock(orderId, items)` | order → inventory | `StockReserved` | `OutOfStock(unavailableItems)` |
 | `ReleaseStock(orderId)` | order → inventory | `StockReleased` | – (compensation) |
 | `AuthorizePayment(orderId, customerId, amount)` | order → payment | `PaymentAuthorized` | `PaymentAuthorizationFailed(reason)` |
-| `CancelPayment(orderId)` | order → payment | `PaymentCancelled` | – (compensation) |
+| `CancelPayment(orderId)` | order → payment | `PaymentCancelled` | `PaymentCancelRejected` (already captured; should never happen, so it is also logged as a warning) |
 | `CapturePayment(orderId, amount)` | order → payment | `PaymentCaptured` | `PaymentCaptureFailed(reason)` |
 | `AssignCourier(orderId, pickup, dropoff)` | order → courier | `CourierAssigned(courierId)` | `NoCourierAvailable` |
 | `ReleaseCourier(orderId)` | order → courier | `CourierReleased` | – (compensation) |
@@ -299,3 +299,9 @@ Message metadata (`messageId`, `type`, `correlationId`, `causationId`, `occurred
 - Reservation TTL: how long, and who extends it while an order is legitimately in progress?
 - Pricing: separate service from day one, or inside order-service until #25?
 - Refund flow when delivery fails after pickup.
+
+## 10. Payment-service follow-ups
+
+- Ask the aggregate before calling the bank: a duplicate `CapturePayment` / `CancelPayment` must be answered from the stored state without a second bank call.
+- Make the service act on `TransitionResult`: `Applied` → save + event, `Idempotent` → no save + same event, `Stale` / `Conflict` → no save + warning log + rejection event.
+- `cancelPayment` is not implemented yet (`PaymentCancelled` / `PaymentCancelRejected`).
