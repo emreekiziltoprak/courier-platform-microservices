@@ -1,0 +1,45 @@
+package com.emrekiziltoprak.courier.outbox.autoconfigure;
+
+import com.emrekiziltoprak.courier.outbox.OutboxPort;
+import com.emrekiziltoprak.courier.outbox.OutboxProcessor;
+import com.emrekiziltoprak.courier.outbox.OutboxPublisher;
+import com.emrekiziltoprak.courier.outbox.OutboxWriter;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.scheduling.annotation.EnableScheduling;
+
+import java.time.Clock;
+
+@AutoConfiguration
+@EnableScheduling
+public class OutboxAutoConfiguration {
+
+    @Bean
+    public OutboxPort outboxPort(JdbcTemplate jdbcTemplate) {
+        return new JdbcOutboxAdapter(jdbcTemplate);
+    }
+
+    @Bean
+    public OutboxPublisher outboxPublisher(KafkaTemplate<String, String> kafkaTemplate,
+                                           @Value("${outbox.topic}") String topic) {
+        return new KafkaOutboxPublisher(kafkaTemplate, topic);
+    }
+
+    @Bean
+    public OutboxWriter outboxWriter(OutboxPort outboxPort) {
+        return new OutboxWriter(outboxPort, Clock.systemUTC());
+    }
+
+    @Bean
+    public OutboxProcessor outboxProcessor(OutboxPort outboxPort, OutboxPublisher outboxPublisher) {
+        return new OutboxProcessor(outboxPort, outboxPublisher, Clock.systemUTC());
+    }
+
+    @Bean
+    public OutboxScheduler outboxScheduler(OutboxProcessor outboxProcessor) {
+        return new OutboxScheduler(outboxProcessor);
+    }
+}
