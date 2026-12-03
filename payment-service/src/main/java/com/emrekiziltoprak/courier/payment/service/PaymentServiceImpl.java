@@ -1,14 +1,17 @@
 package com.emrekiziltoprak.courier.payment.service;
 
+import com.emrekiziltoprak.courier.contract.Envelope;
+import com.emrekiziltoprak.courier.contract.MessageHeaders;
+import com.emrekiziltoprak.courier.contract.MessageType;
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CapturePayment;
 import com.emrekiziltoprak.courier.contract.event.Event;
-import com.emrekiziltoprak.courier.contract.event.order.CancellationReason;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorizationFailed;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorized;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptureFailed;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptured;
-import com.emrekiziltoprak.courier.contract.payment.Amount;
+import com.emrekiziltoprak.courier.outbox.OutboxMessage;
+import com.emrekiziltoprak.courier.outbox.OutboxWriter;
 import com.emrekiziltoprak.courier.payment.bank.BankGateway;
 import com.emrekiziltoprak.courier.payment.bank.BankGatewayResult;
 import com.emrekiziltoprak.courier.payment.entity.Payment;
@@ -16,17 +19,21 @@ import com.emrekiziltoprak.courier.payment.repository.PaymentRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.ObjectMapper;
 
-import java.math.BigDecimal;
-import java.util.Currency;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-public class PaymentServiceImpl {
+public class PaymentServiceImpl implements PaymentService {
+
     private final PaymentRepository repository;
     private final BankGateway bankGateway;
+    private final OutboxWriter outboxWriter;
+    private final ObjectMapper objectMapper;
+
 
     @Transactional
     public Event authorizePayment(AuthorizePayment cmd) {
@@ -53,21 +60,38 @@ public class PaymentServiceImpl {
                 cmd.totalAmount());
 
         return switch (result) {
-            case BankGatewayResult.Approved approved -> {
-                newPayment.markAsAuthorized(approved.authorizationRef());
-                repository.save(newPayment);
-                yield new PaymentAuthorized(cmd.orderId());
-            }
-            case BankGatewayResult.Declined declined -> {
-                newPayment.markAsAuthorizationFailed(declined.reason());
-                repository.save(newPayment);
-                yield new PaymentAuthorizationFailed(cmd.orderId(), declined.reason());
+                case BankGatewayResult.Approved approved -> {
+                    newPayment.markAsAuthorized(approved.authorizationRef());
+                    repository.save(newPayment);
+                    Event event = new PaymentAuthorized(cmd.orderId());
+                    outboxWriter.writeToDB(toOutboxMessage(event));
+                    yield event;
+                }
+                case BankGatewayResult.Declined declined -> {
+                    newPayment.markAsAuthorizationFailed(declined.reason());
+                    repository.save(newPayment);
+                    Event event = new PaymentAuthorizationFailed(cmd.orderId(), declined.reason());
+                    outboxWriter.writeToDB(toOutboxMessage(event));
+                    yield event;
             }
             default -> throw new IllegalStateException("Unexpected value: " + result);
         };
     }
 
+    private OutboxMessage toOutboxMessage(Event event) {
+        //get annotation info
+        MessageType type = event.getClass().getAnnotation(MessageType.class);
+        //instantiate headers
+        MessageHeaders headers = new MessageHeaders(
+                UUID.randomUUID(), Instant.now(), "payment-service", event.orderId(), type.version(), type.name());
+        //create envelope as string
+        String payload = objectMapper.writeValueAsString(new Envelope<>(headers, event));
+        return new OutboxMessage("Payment", event.orderId().toString(), type.name(), payload);
+    }
+
     //transforms authorized state to captured
+    @Override
+    @Transactional
     public Event capturePayment(CapturePayment cmd) {
         //1: find order with orderid
         //2: call gateway capture method,
@@ -76,7 +100,9 @@ public class PaymentServiceImpl {
 
         Optional<Payment> found = repository.findByOrderId(cmd.orderId());
         if (found.isEmpty()) {
-            return new PaymentCaptureFailed(cmd.orderId(), "order cant be found.");
+            Event event = new PaymentCaptureFailed(cmd.orderId(), "order cant be found.");
+            outboxWriter.writeToDB(toOutboxMessage(event));
+            return event;
         }
         else {
 
@@ -88,12 +114,16 @@ public class PaymentServiceImpl {
                 case BankGatewayResult.Captured captured -> {
                     payment.markAsCaptured(cmd.captureAmount().totalAmount());
                     repository.save(payment);
-                    yield new PaymentCaptured(cmd.orderId(), payment.getId(), cmd.captureAmount());
+                    Event event = new PaymentCaptured(cmd.orderId(), payment.getId(), cmd.captureAmount());
+                    outboxWriter.writeToDB(toOutboxMessage(event));
+                    yield event;
                 }
                 case BankGatewayResult.Declined declined -> {
                     payment.markAsCaptureFailed(declined.reason());
                     repository.save(payment);
-                    yield new PaymentCaptureFailed(cmd.orderId(), declined.reason());
+                    Event event = new PaymentCaptureFailed(cmd.orderId(), declined.reason());
+                    outboxWriter.writeToDB(toOutboxMessage(event));
+                    yield event;
                 }
                 default -> throw new IllegalStateException("Unexpected value: " + result);
             };
