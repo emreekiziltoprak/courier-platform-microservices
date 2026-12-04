@@ -29,6 +29,7 @@
         <module>tracking-service</module>
         <module>inventory-service</module>
         <module>libs/outbox</module>
+        <module>order-service</module>
     </modules>
 
     <dependencies>
