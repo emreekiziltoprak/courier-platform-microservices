@@ -1,5 +1,6 @@
 package com.emrekiziltoprak.courier.orderservice.mapper;
 
+import com.emrekiziltoprak.courier.contract.inventory.StockItem;
 import com.emrekiziltoprak.courier.orderservice.entity.Order;
 import com.emrekiziltoprak.courier.orderservice.entity.OrderItem;
 import com.emrekiziltoprak.courier.orderservice.model.CreateOrderRequest;
@@ -16,5 +17,7 @@ public interface OrderMapper {
     OrderResponse toResponse(Order order);
 
     List<OrderItem> toOrderItem(List<CreateOrderRequest.Item> items);
+
+    List<StockItem> toStockItems(List<OrderItem> items);
 
 }

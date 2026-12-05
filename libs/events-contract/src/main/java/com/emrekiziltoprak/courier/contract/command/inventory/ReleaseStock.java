@@ -1,4 +1,4 @@
-package com.emrekiziltoprak.courier.contract.command.stock;
+package com.emrekiziltoprak.courier.contract.command.inventory;
 
 import com.emrekiziltoprak.courier.contract.MessageType;
 import com.emrekiziltoprak.courier.contract.command.Command;
