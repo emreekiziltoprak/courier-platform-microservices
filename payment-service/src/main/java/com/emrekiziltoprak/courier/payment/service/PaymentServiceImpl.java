@@ -3,6 +3,7 @@ package com.emrekiziltoprak.courier.payment.service;
 import com.emrekiziltoprak.courier.contract.Envelope;
 import com.emrekiziltoprak.courier.contract.MessageHeaders;
 import com.emrekiziltoprak.courier.contract.MessageType;
+import com.emrekiziltoprak.courier.contract.Topics;
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CapturePayment;
 import com.emrekiziltoprak.courier.contract.event.Event;
@@ -86,7 +87,8 @@ public class PaymentServiceImpl implements PaymentService {
                 UUID.randomUUID(), Instant.now(), "payment-service", event.orderId(), type.version(), type.name());
         //create envelope as string
         String payload = objectMapper.writeValueAsString(new Envelope<>(headers, event));
-        return new OutboxMessage("Payment", event.orderId().toString(), type.name(), payload);
+        return new OutboxMessage("Payment", event.orderId().toString(), type.name(), payload,
+                Topics.PAYMENT_EVENTS);
     }
 
     //transforms authorized state to captured

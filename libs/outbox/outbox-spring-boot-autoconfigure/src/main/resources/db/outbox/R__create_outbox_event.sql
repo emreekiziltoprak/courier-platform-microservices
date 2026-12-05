@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS outbox_event (
     next_attempt_at TIMESTAMPTZ  NOT NULL,
     retry_count     INTEGER      NOT NULL DEFAULT 0,
     last_error      TEXT,
+    topic           VARCHAR(100) NOT NULL,
 
     CONSTRAINT ck_outbox_event_status CHECK (status IN ('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'))
 );

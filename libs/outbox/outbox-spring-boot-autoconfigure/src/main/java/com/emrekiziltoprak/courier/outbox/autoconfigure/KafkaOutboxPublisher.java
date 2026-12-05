@@ -12,18 +12,15 @@ import java.util.concurrent.TimeoutException;
 public class KafkaOutboxPublisher implements OutboxPublisher {
 
     private final KafkaTemplate<String, String> kafkaTemplate;
-    private final String topic;
 
-    public KafkaOutboxPublisher(KafkaTemplate<String, String> kafkaTemplate,
-                                String topic) {
+    public KafkaOutboxPublisher(KafkaTemplate<String, String> kafkaTemplate) {
         this.kafkaTemplate = kafkaTemplate;
-        this.topic = topic;
     }
 
     @Override
     public void publishOutboxEvent(OutboxEvent event) {
         try {
-            kafkaTemplate.send(topic, event.aggregateId(), event.payload())
+            kafkaTemplate.send(event.topic(), event.aggregateId(), event.payload())
                     .get(10, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -33,4 +30,3 @@ public class KafkaOutboxPublisher implements OutboxPublisher {
         }
     }
 }
-

@@ -4,7 +4,6 @@ import com.emrekiziltoprak.courier.outbox.OutboxPort;
 import com.emrekiziltoprak.courier.outbox.OutboxProcessor;
 import com.emrekiziltoprak.courier.outbox.OutboxPublisher;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -23,9 +22,8 @@ public class OutboxAutoConfiguration {
     }
 
     @Bean
-    public OutboxPublisher outboxPublisher(KafkaTemplate<String, String> kafkaTemplate,
-                                           @Value("${outbox.topic}") String topic) {
-        return new KafkaOutboxPublisher(kafkaTemplate, topic);
+    public OutboxPublisher outboxPublisher(KafkaTemplate<String, String> kafkaTemplate) {
+        return new KafkaOutboxPublisher(kafkaTemplate);
     }
 
     @Bean
