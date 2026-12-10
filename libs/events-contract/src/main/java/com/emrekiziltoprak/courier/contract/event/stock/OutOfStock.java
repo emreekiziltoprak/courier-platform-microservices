@@ -9,13 +9,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 @MessageType(name = "OutOfStock")
-public record OutOfStock(UUID orderId, List<UnavailableItem> items) implements Event {
+public record OutOfStock(UUID orderId) implements Event {
     public OutOfStock {
         Objects.requireNonNull(orderId, "orderId cant be null");
-        items = List.copyOf(items);
-
-        if(items.isEmpty()){
-            throw new IllegalArgumentException("items cant be empty");
-        }
     }
 }

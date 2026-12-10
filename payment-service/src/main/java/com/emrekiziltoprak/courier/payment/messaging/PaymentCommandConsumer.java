@@ -20,7 +20,6 @@ public class PaymentCommandConsumer {
     private final MessageTypeRegistry registry;
     private final ObjectMapper objectMapper;
     private final PaymentService paymentService;
-
     @KafkaListener(topics = Topics.PAYMENT_COMMANDS)
     public void consume(ConsumerRecord<String,String> record){
 
