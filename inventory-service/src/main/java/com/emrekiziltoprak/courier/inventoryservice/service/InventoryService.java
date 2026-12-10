@@ -1,8 +1,5 @@
 package com.emrekiziltoprak.courier.inventoryservice.service;
 
-import com.emrekiziltoprak.courier.contract.Envelope;
-import com.emrekiziltoprak.courier.contract.MessageHeaders;
-import com.emrekiziltoprak.courier.contract.MessageType;
 import com.emrekiziltoprak.courier.contract.Topics;
 import com.emrekiziltoprak.courier.contract.command.inventory.ReserveStock;
 import com.emrekiziltoprak.courier.contract.event.Event;
@@ -16,12 +13,11 @@ import com.emrekiziltoprak.courier.inventoryservice.messaging.InventoryEventPubl
 import com.emrekiziltoprak.courier.inventoryservice.repository.InventoryRepository;
 import com.emrekiziltoprak.courier.inventoryservice.repository.StockReservationRepository;
 import com.emrekiziltoprak.courier.outbox.OutboxMessage;
+import com.emrekiziltoprak.courier.outbox.OutboxMessageFactory;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.ObjectMapper;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,17 +29,11 @@ public class InventoryService {
     private final InventoryRepository repository;
     private final InventoryMapper inventoryMapper;
     private final StockReservationRepository stockReservationRepository;
-    private final ObjectMapper objectMapper;
+    private final OutboxMessageFactory outboxMessageFactory;
     private final InventoryEventPublisher eventPublisher;
 
     private OutboxMessage toOutboxMessage(Event event) {
-        //get annotation info
-        MessageType type = event.getClass().getAnnotation(MessageType.class);
-        //instantiate headers
-        MessageHeaders headers = new MessageHeaders(UUID.randomUUID(), Instant.now(), "inventory-service", event.orderId(), type.version(), type.name());
-        //create envelope as string
-        String payload = objectMapper.writeValueAsString(new Envelope<>(headers, event));
-        return new OutboxMessage("StockReservation", event.orderId().toString(), type.name(), payload, Topics.INVENTORY_EVENTS);
+        return outboxMessageFactory.create("StockReservation", Topics.INVENTORY_EVENTS, event);
     }
 
     // Works for each item with different product IDs
