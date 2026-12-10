@@ -1,8 +1,5 @@
 package com.emrekiziltoprak.courier.payment.service;
 
-import com.emrekiziltoprak.courier.contract.Envelope;
-import com.emrekiziltoprak.courier.contract.MessageHeaders;
-import com.emrekiziltoprak.courier.contract.MessageType;
 import com.emrekiziltoprak.courier.contract.Topics;
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CapturePayment;
@@ -12,6 +9,7 @@ import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorized;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptureFailed;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptured;
 import com.emrekiziltoprak.courier.outbox.OutboxMessage;
+import com.emrekiziltoprak.courier.outbox.OutboxMessageFactory;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
 import com.emrekiziltoprak.courier.payment.bank.BankGateway;
 import com.emrekiziltoprak.courier.payment.bank.BankGatewayResult;
@@ -20,11 +18,8 @@ import com.emrekiziltoprak.courier.payment.repository.PaymentRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.ObjectMapper;
 
-import java.time.Instant;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -33,7 +28,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository repository;
     private final BankGateway bankGateway;
     private final OutboxWriter outboxWriter;
-    private final ObjectMapper objectMapper;
+    private final OutboxMessageFactory outboxMessageFactory;
 
 
     @Transactional
@@ -80,15 +75,7 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     private OutboxMessage toOutboxMessage(Event event) {
-        //get annotation info
-        MessageType type = event.getClass().getAnnotation(MessageType.class);
-        //instantiate headers
-        MessageHeaders headers = new MessageHeaders(
-                UUID.randomUUID(), Instant.now(), "payment-service", event.orderId(), type.version(), type.name());
-        //create envelope as string
-        String payload = objectMapper.writeValueAsString(new Envelope<>(headers, event));
-        return new OutboxMessage("Payment", event.orderId().toString(), type.name(), payload,
-                Topics.PAYMENT_EVENTS);
+        return outboxMessageFactory.create("Payment", Topics.PAYMENT_EVENTS, event);
     }
 
     //transforms authorized state to captured

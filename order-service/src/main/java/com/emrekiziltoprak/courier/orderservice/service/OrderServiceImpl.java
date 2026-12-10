@@ -14,15 +14,13 @@ import com.emrekiziltoprak.courier.orderservice.model.OrderResponse;
 import com.emrekiziltoprak.courier.orderservice.pricing.PriceCalculator;
 import com.emrekiziltoprak.courier.orderservice.repository.OrderRepository;
 import com.emrekiziltoprak.courier.outbox.OutboxMessage;
+import com.emrekiziltoprak.courier.outbox.OutboxMessageFactory;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.ObjectMapper;
 
-import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -31,21 +29,12 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final PriceCalculator priceCalculator;
     private final OrderMapper orderMapper;
-    private final ObjectMapper objectMapper;
+    private final OutboxMessageFactory outboxMessageFactory;
     private final OutboxWriter outboxWriter;
 
     //doesnt matter now event or command
     private OutboxMessage toOutboxMessage(Message message) {
-        //get annotation info
-        MessageType type = message.getClass().getAnnotation(MessageType.class);
-        //instantiate headers
-        MessageHeaders headers = new MessageHeaders(
-                UUID.randomUUID(), Instant.now(), "order-service", message.orderId(), type.version(), type.name());
-        //create envelope as string
-        String payload = objectMapper.writeValueAsString(new Envelope<>(headers, message));
-
-        return new OutboxMessage("Order", message.orderId().toString(), type.name(), payload,
-                topicFor(message));
+        return outboxMessageFactory.create("Order", topicFor(message), message);
     }
 
     private String topicFor(Message message) {
