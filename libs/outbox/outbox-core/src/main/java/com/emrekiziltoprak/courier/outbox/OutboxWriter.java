@@ -16,6 +16,8 @@ public class OutboxWriter {
     }
 
         public void writeToDB(OutboxMessage outboxMessage) {
+            Objects.requireNonNull(outboxMessage, "outboxMessage cant be null");
+            Objects.requireNonNull(outboxMessage.topic(), "topic cant be null");
             OffsetDateTime time = OffsetDateTime.now(clock);
 
             OutboxEvent event = new OutboxEvent(
@@ -28,7 +30,8 @@ public class OutboxWriter {
                     time,
                     null,
                     time,
-                    0, null
+                    0, null,
+                    outboxMessage.topic()
             );
 
             port.save(event);

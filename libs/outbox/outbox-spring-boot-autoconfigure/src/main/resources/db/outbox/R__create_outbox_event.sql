@@ -17,3 +17,5 @@ CREATE TABLE IF NOT EXISTS outbox_event (
 CREATE INDEX IF NOT EXISTS ix_outbox_event_pending
     ON outbox_event (next_attempt_at, created_at)
     WHERE status = 'PENDING';
+
+ALTER TABLE outbox_event ADD COLUMN IF NOT EXISTS topic VARCHAR(100)

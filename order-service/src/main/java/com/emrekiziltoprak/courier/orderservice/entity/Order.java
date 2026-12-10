@@ -1,0 +1,137 @@
+package com.emrekiziltoprak.courier.orderservice.entity;
+
+import com.emrekiziltoprak.courier.contract.event.order.CancellationReason;
+import com.emrekiziltoprak.courier.contract.geo.Location;
+import com.emrekiziltoprak.courier.contract.payment.Amount;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Currency;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+
+@Entity
+@Table(name = "orders")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Order {
+
+    @Id
+    private UUID id;
+
+    @Column(name = "customer_id", nullable = false, updatable = false)
+    private UUID customerId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 32)
+    private OrderStatus status;
+
+    @Column(name = "total_amount", nullable = false, precision = 19, scale = 4)
+    private BigDecimal totalAmount;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(nullable = false, updatable = false, length = 3)
+    private String currency;
+
+    @Column(name = "pickup_lat", nullable = false, updatable = false)
+    private double pickupLat;
+
+    @Column(name = "pickup_lon", nullable = false, updatable = false)
+    private double pickupLon;
+
+    @Column(name = "dropoff_lat", nullable = false, updatable = false)
+    private double dropoffLat;
+
+    @Column(name = "dropoff_lon", nullable = false, updatable = false)
+    private double dropoffLon;
+
+    @Column(name = "courier_id")
+    private UUID courierId;
+
+    @Column(name = "delivery_id")
+    private UUID deliveryId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancellation_reason", length = 32)
+    private CancellationReason cancellationReason;
+
+    @Version
+    private long version;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @ElementCollection
+    @CollectionTable(name = "order_item", joinColumns = @JoinColumn(name = "order_id"))
+    private List<OrderItem> items = new ArrayList<>();
+
+    private Order(UUID customerId, List<OrderItem> items, Amount total, Location pickup, Location dropoff) {
+        Objects.requireNonNull(customerId, "customerId cant be null");
+        Objects.requireNonNull(items, "items cant be null");
+        Objects.requireNonNull(total, "total cant be null");
+        Objects.requireNonNull(pickup, "pickup cant be null");
+        Objects.requireNonNull(dropoff, "dropoff cant be null");
+        if (items.isEmpty()) {
+            throw new IllegalArgumentException("an order needs at least one item");
+        }
+        if (items.stream().map(OrderItem::productId).distinct().count() != items.size()) {
+            throw new IllegalArgumentException("the same product cant appear twice, increase its quantity instead");
+        }
+        if (total.totalAmount().signum() <= 0) {
+            throw new IllegalArgumentException("total must be positive, was " + total.totalAmount());
+        }
+        this.id = UUID.randomUUID();
+        this.customerId = customerId;
+        this.items = new ArrayList<>(items);
+        this.totalAmount = total.totalAmount();
+        this.currency = total.currency().getCurrencyCode();
+        this.pickupLat = pickup.latitude();
+        this.pickupLon = pickup.longitude();
+        this.dropoffLat = dropoff.latitude();
+        this.dropoffLon = dropoff.longitude();
+        this.status = OrderStatus.PENDING;
+        this.createdAt = Instant.now();
+        this.updatedAt = this.createdAt;
+    }
+
+    public static Order create(UUID customerId, List<OrderItem> items, Amount total,
+                               Location pickup, Location dropoff) {
+        return new Order(customerId, items, total, pickup, dropoff);
+    }
+
+    public List<OrderItem> getItems() {
+        return List.copyOf(items);
+    }
+
+    public Amount getTotal() {
+        return new Amount(totalAmount, Currency.getInstance(currency));
+    }
+
+    public Location getPickup() {
+        return new Location(pickupLat, pickupLon);
+    }
+
+    public Location getDropoff() {
+        return new Location(dropoffLat, dropoffLon);
+    }
+}

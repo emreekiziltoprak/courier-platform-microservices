@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ClaudeCodeEditorTabs">
-    <option name="activeSessionId" value="4fda7a9a-959b-4842-ab71-3d914dd082f5" />
+    <option name="activeSessionId" value="5df4f347-fa2e-461b-8c52-07d8c3425e61" />
     <option name="openSessionIds">
       <list>
-        <option value="4fda7a9a-959b-4842-ab71-3d914dd082f5" />
+        <option value="5df4f347-fa2e-461b-8c52-07d8c3425e61" />
       </list>
     </option>
     <option name="sessionPaths">
       <map>
-        <entry key="4fda7a9a-959b-4842-ab71-3d914dd082f5" value="/sessions/2be7b6c6-b96d-42e7-96cf-94ca88e9f839" />
+        <entry key="5df4f347-fa2e-461b-8c52-07d8c3425e61" value="/sessions/new" />
       </map>
     </option>
     <option name="sessionTitles">
       <map>
-        <entry key="4fda7a9a-959b-4842-ab71-3d914dd082f5" value="Microservice mimari öğrenme planı" />
+        <entry key="5df4f347-fa2e-461b-8c52-07d8c3425e61" value="Claude Code" />
       </map>
     </option>
   </component>

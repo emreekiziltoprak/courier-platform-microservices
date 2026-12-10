@@ -31,7 +31,7 @@ public class OutboxProcessor {
         for (OutboxEvent event : eventsToPublish) {
             try {
                 //should keep the lock until marked as succesful
-                //so a transaction ashould be used
+                //so a transaction should be used
                 outboxPublisher.publishOutboxEvent(event);
                 int updateResult = outboxPort.markAsSuccesful(event.id());
 
