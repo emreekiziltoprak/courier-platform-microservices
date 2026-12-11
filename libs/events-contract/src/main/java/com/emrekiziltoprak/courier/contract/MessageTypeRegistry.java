@@ -35,7 +35,7 @@ public final class MessageTypeRegistry {
             return event;
         }
         else  {
-            throw new IllegalArgumentException("event cant be found" + event.getName());
+            throw new IllegalArgumentException("event cant be found: " + eventName);
         }
     }
 }

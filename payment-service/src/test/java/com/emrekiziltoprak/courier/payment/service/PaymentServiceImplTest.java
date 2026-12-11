@@ -8,6 +8,7 @@ import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorized;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptureFailed;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptured;
 import com.emrekiziltoprak.courier.contract.payment.Amount;
+import com.emrekiziltoprak.courier.outbox.Outbox;
 import com.emrekiziltoprak.courier.payment.bank.BankGateway;
 import com.emrekiziltoprak.courier.payment.bank.BankGatewayResult;
 import com.emrekiziltoprak.courier.payment.entity.Payment;
@@ -40,6 +41,8 @@ class PaymentServiceImplTest {
     @Mock
     private BankGateway gateway;
 
+    @Mock
+    private Outbox outbox;
 
     @InjectMocks
     private PaymentServiceImpl paymentService;

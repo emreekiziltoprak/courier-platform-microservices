@@ -1,5 +1,8 @@
 package com.emrekiziltoprak.courier.outbox.autoconfigure;
 
+import com.emrekiziltoprak.courier.contract.MessageTypeRegistry;
+import com.emrekiziltoprak.courier.outbox.EnvelopeReader;
+import com.emrekiziltoprak.courier.outbox.Outbox;
 import com.emrekiziltoprak.courier.outbox.OutboxMessageFactory;
 import com.emrekiziltoprak.courier.outbox.OutboxPort;
 import com.emrekiziltoprak.courier.outbox.OutboxProcessor;
@@ -7,6 +10,7 @@ import com.emrekiziltoprak.courier.outbox.OutboxPublisher;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -38,6 +42,17 @@ public class OutboxAutoConfiguration {
     public OutboxMessageFactory outboxMessageFactory(ObjectMapper objectMapper,
                                                      @Value("${spring.application.name}") String source) {
         return new OutboxMessageFactory(objectMapper, source);
+    }
+
+    @Bean
+    public Outbox outbox(OutboxMessageFactory outboxMessageFactory, OutboxWriter outboxWriter) {
+        return new Outbox(outboxMessageFactory, outboxWriter);
+    }
+
+    @Bean
+    @ConditionalOnBean(MessageTypeRegistry.class)
+    public EnvelopeReader envelopeReader(ObjectMapper objectMapper, MessageTypeRegistry registry) {
+        return new EnvelopeReader(objectMapper, registry);
     }
 
     @Bean
