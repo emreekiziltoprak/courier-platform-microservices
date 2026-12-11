@@ -1,5 +1,7 @@
 package com.emrekiziltoprak.courier.outbox;
 
+import com.emrekiziltoprak.courier.contract.Message;
+
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Objects;
@@ -8,32 +10,33 @@ import java.util.UUID;
 public class OutboxWriter {
 
     private final OutboxPort port;
+    private final OutboxMessageFactory messageFactory;
     private final Clock clock;
 
-    public OutboxWriter(OutboxPort port, Clock clock) {
-        this.port = Objects.requireNonNull(port);
-        this.clock = Objects.requireNonNull(clock);
+    public OutboxWriter(OutboxPort port, OutboxMessageFactory messageFactory, Clock clock) {
+        this.port = Objects.requireNonNull(port, "port cant be null");
+        this.messageFactory = Objects.requireNonNull(messageFactory, "messageFactory cant be null");
+        this.clock = Objects.requireNonNull(clock, "clock cant be null");
     }
 
-        public void writeToDB(OutboxMessage outboxMessage) {
-            Objects.requireNonNull(outboxMessage, "outboxMessage cant be null");
-            Objects.requireNonNull(outboxMessage.topic(), "topic cant be null");
-            OffsetDateTime time = OffsetDateTime.now(clock);
+    public void writeToDB(String aggregateType, String topic, Message message) {
+        OutboxMessage outboxMessage = messageFactory.create(aggregateType, topic, message);
+        OffsetDateTime time = OffsetDateTime.now(clock);
 
-            OutboxEvent event = new OutboxEvent(
-                    UUID.randomUUID(),
-                    outboxMessage.aggregateType(),
-                    outboxMessage.aggregateId(),
-                    outboxMessage.eventType(),
-                    outboxMessage.payload(),
-                    OutboxStatus.PENDING,
-                    time,
-                    null,
-                    time,
-                    0, null,
-                    outboxMessage.topic()
-            );
+        OutboxEvent event = new OutboxEvent(
+                UUID.randomUUID(),
+                outboxMessage.aggregateType(),
+                outboxMessage.aggregateId(),
+                outboxMessage.eventType(),
+                outboxMessage.payload(),
+                OutboxStatus.PENDING,
+                time,
+                null,
+                time,
+                0, null,
+                outboxMessage.topic()
+        );
 
-            port.save(event);
-        }
+        port.save(event);
     }
+}

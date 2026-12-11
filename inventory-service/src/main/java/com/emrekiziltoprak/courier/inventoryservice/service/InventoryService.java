@@ -10,7 +10,7 @@ import com.emrekiziltoprak.courier.inventoryservice.entity.StockReservation;
 import com.emrekiziltoprak.courier.inventoryservice.mapper.InventoryMapper;
 import com.emrekiziltoprak.courier.inventoryservice.repository.InventoryRepository;
 import com.emrekiziltoprak.courier.inventoryservice.repository.StockReservationRepository;
-import com.emrekiziltoprak.courier.outbox.Outbox;
+import com.emrekiziltoprak.courier.outbox.OutboxWriter;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,7 +26,7 @@ public class InventoryService {
     private final InventoryRepository repository;
     private final InventoryMapper inventoryMapper;
     private final StockReservationRepository stockReservationRepository;
-    private final Outbox outbox;
+    private final OutboxWriter outboxWriter;
 
     // Works for each item with different product IDs
     @Transactional
@@ -41,7 +41,7 @@ public class InventoryService {
         for (StockItem item : items) {
             Optional<Stock> stock = repository.findByProductIdAndAvailableGreaterThanEqual(item.productId(), item.quantity());
             if (stock.isEmpty()) {
-                outbox.enqueue("StockReservation", Topics.INVENTORY_EVENTS, new OutOfStock(orderId));
+                outboxWriter.writeToDB("StockReservation", Topics.INVENTORY_EVENTS, new OutOfStock(orderId));
                 return;
             }
         }
@@ -56,6 +56,6 @@ public class InventoryService {
             stockReservationRepository.save(stockReservation);
 
         }
-        outbox.enqueue("StockReservation", Topics.INVENTORY_EVENTS, new StockReserved(orderId));
+        outboxWriter.writeToDB("StockReservation", Topics.INVENTORY_EVENTS, new StockReserved(orderId));
     }
 }

@@ -2,7 +2,6 @@ package com.emrekiziltoprak.courier.outbox.autoconfigure;
 
 import com.emrekiziltoprak.courier.contract.MessageTypeRegistry;
 import com.emrekiziltoprak.courier.outbox.EnvelopeReader;
-import com.emrekiziltoprak.courier.outbox.Outbox;
 import com.emrekiziltoprak.courier.outbox.OutboxMessageFactory;
 import com.emrekiziltoprak.courier.outbox.OutboxPort;
 import com.emrekiziltoprak.courier.outbox.OutboxProcessor;
@@ -34,19 +33,14 @@ public class OutboxAutoConfiguration {
     }
 
     @Bean
-    public OutboxWriter outboxWriter(OutboxPort outboxPort) {
-        return new OutboxWriter(outboxPort, Clock.systemUTC());
+    public OutboxWriter outboxWriter(OutboxPort outboxPort, OutboxMessageFactory outboxMessageFactory) {
+        return new OutboxWriter(outboxPort, outboxMessageFactory, Clock.systemUTC());
     }
 
     @Bean
     public OutboxMessageFactory outboxMessageFactory(ObjectMapper objectMapper,
                                                      @Value("${spring.application.name}") String source) {
         return new OutboxMessageFactory(objectMapper, source);
-    }
-
-    @Bean
-    public Outbox outbox(OutboxMessageFactory outboxMessageFactory, OutboxWriter outboxWriter) {
-        return new Outbox(outboxMessageFactory, outboxWriter);
     }
 
     @Bean

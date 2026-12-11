@@ -25,7 +25,7 @@ public class OrderCommandConsumer {
     private final EnvelopeReader envelopeReader;
     private final OrderService orderService;
     private final OrderRepository orderRepository;
-    private final Outbox outbox;
+    private final OutboxWriter outboxWriter;
 
     @KafkaListener(topics = Topics.INVENTORY_EVENTS)
     public void consume(ConsumerRecord<String, String> record) {
@@ -41,7 +41,7 @@ public class OrderCommandConsumer {
 
                 //TODO:: AuthorizePayment(amount)
                 AuthorizePayment newCmd = new AuthorizePayment("", cmd.orderId(), order.getCustomerId(), order.getTotal());
-                outbox.enqueue("Payment", PAYMENT_COMMANDS, newCmd);
+                outboxWriter.writeToDB("Payment", PAYMENT_COMMANDS, newCmd);
 
             }
             default -> throw new IllegalArgumentException("unsupported message type:" + envelope.headers().type());

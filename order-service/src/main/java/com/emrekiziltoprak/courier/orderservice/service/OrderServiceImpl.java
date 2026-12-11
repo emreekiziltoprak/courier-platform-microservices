@@ -13,7 +13,7 @@ import com.emrekiziltoprak.courier.orderservice.model.CreateOrderRequest;
 import com.emrekiziltoprak.courier.orderservice.model.OrderResponse;
 import com.emrekiziltoprak.courier.orderservice.pricing.PriceCalculator;
 import com.emrekiziltoprak.courier.orderservice.repository.OrderRepository;
-import com.emrekiziltoprak.courier.outbox.Outbox;
+import com.emrekiziltoprak.courier.outbox.OutboxWriter;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,7 +27,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final PriceCalculator priceCalculator;
     private final OrderMapper orderMapper;
-    private final Outbox outbox;
+    private final OutboxWriter outboxWriter;
 
     private String topicFor(Message message) {
         return switch (message) {
@@ -55,7 +55,7 @@ public class OrderServiceImpl implements OrderService {
         Order order = Order.create(orderRequest.customerId(), items, total, orderRequest.pickup(), orderRequest.dropoff());
         //TODO:: trigger ReserveStockCommand for Inventory-service
         ReserveStock reserveStock = new ReserveStock(orderMapper.toStockItems(items), order.getId());
-        outbox.enqueue("Order", topicFor(reserveStock), reserveStock);
+        outboxWriter.writeToDB("Order", topicFor(reserveStock), reserveStock);
         return orderMapper.toResponse(orderRepository.save(order));
     }
 }

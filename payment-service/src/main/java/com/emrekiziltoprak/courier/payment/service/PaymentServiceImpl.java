@@ -8,7 +8,7 @@ import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorizationFa
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorized;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptureFailed;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptured;
-import com.emrekiziltoprak.courier.outbox.Outbox;
+import com.emrekiziltoprak.courier.outbox.OutboxWriter;
 import com.emrekiziltoprak.courier.payment.bank.BankGateway;
 import com.emrekiziltoprak.courier.payment.bank.BankGatewayResult;
 import com.emrekiziltoprak.courier.payment.entity.Payment;
@@ -25,7 +25,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     private final PaymentRepository repository;
     private final BankGateway bankGateway;
-    private final Outbox outbox;
+    private final OutboxWriter outboxWriter;
 
 
     @Transactional
@@ -57,14 +57,14 @@ public class PaymentServiceImpl implements PaymentService {
                     newPayment.markAsAuthorized(approved.authorizationRef());
                     repository.save(newPayment);
                     Event event = new PaymentAuthorized(cmd.orderId());
-                    outbox.enqueue("Payment", Topics.PAYMENT_EVENTS, event);
+                    outboxWriter.writeToDB("Payment", Topics.PAYMENT_EVENTS, event);
                     yield event;
                 }
                 case BankGatewayResult.Declined declined -> {
                     newPayment.markAsAuthorizationFailed(declined.reason());
                     repository.save(newPayment);
                     Event event = new PaymentAuthorizationFailed(cmd.orderId(), declined.reason());
-                    outbox.enqueue("Payment", Topics.PAYMENT_EVENTS, event);
+                    outboxWriter.writeToDB("Payment", Topics.PAYMENT_EVENTS, event);
                     yield event;
             }
             default -> throw new IllegalStateException("Unexpected value: " + result);
@@ -83,7 +83,7 @@ public class PaymentServiceImpl implements PaymentService {
         Optional<Payment> found = repository.findByOrderId(cmd.orderId());
         if (found.isEmpty()) {
             Event event = new PaymentCaptureFailed(cmd.orderId(), "order cant be found.");
-            outbox.enqueue("Payment", Topics.PAYMENT_EVENTS, event);
+            outboxWriter.writeToDB("Payment", Topics.PAYMENT_EVENTS, event);
             return event;
         }
         else {
@@ -97,14 +97,14 @@ public class PaymentServiceImpl implements PaymentService {
                     payment.markAsCaptured(cmd.captureAmount().totalAmount());
                     repository.save(payment);
                     Event event = new PaymentCaptured(cmd.orderId(), payment.getId(), cmd.captureAmount());
-                    outbox.enqueue("Payment", Topics.PAYMENT_EVENTS, event);
+                    outboxWriter.writeToDB("Payment", Topics.PAYMENT_EVENTS, event);
                     yield event;
                 }
                 case BankGatewayResult.Declined declined -> {
                     payment.markAsCaptureFailed(declined.reason());
                     repository.save(payment);
                     Event event = new PaymentCaptureFailed(cmd.orderId(), declined.reason());
-                    outbox.enqueue("Payment", Topics.PAYMENT_EVENTS, event);
+                    outboxWriter.writeToDB("Payment", Topics.PAYMENT_EVENTS, event);
                     yield event;
                 }
                 default -> throw new IllegalStateException("Unexpected value: " + result);
