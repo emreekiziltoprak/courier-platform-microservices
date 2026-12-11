@@ -14,29 +14,29 @@ public class OutboxWriter {
     private final Clock clock;
 
     public OutboxWriter(OutboxPort port, OutboxMessageFactory messageFactory, Clock clock) {
-        this.port = Objects.requireNonNull(port, "port cant be null");
+        this.port = Objects.requireNonNull(port);
         this.messageFactory = Objects.requireNonNull(messageFactory, "messageFactory cant be null");
-        this.clock = Objects.requireNonNull(clock, "clock cant be null");
+        this.clock = Objects.requireNonNull(clock);
     }
 
-    public void writeToDB(String aggregateType, String topic, Message message) {
-        OutboxMessage outboxMessage = messageFactory.create(aggregateType, topic, message);
-        OffsetDateTime time = OffsetDateTime.now(clock);
+        public void writeToDB(String aggregateType, String topic, Message message) {
+            OutboxMessage outboxMessage = messageFactory.create(aggregateType, topic, message);
+            OffsetDateTime time = OffsetDateTime.now(clock);
 
-        OutboxEvent event = new OutboxEvent(
-                UUID.randomUUID(),
-                outboxMessage.aggregateType(),
-                outboxMessage.aggregateId(),
-                outboxMessage.eventType(),
-                outboxMessage.payload(),
-                OutboxStatus.PENDING,
-                time,
-                null,
-                time,
-                0, null,
-                outboxMessage.topic()
-        );
+            OutboxEvent event = new OutboxEvent(
+                    UUID.randomUUID(),
+                    outboxMessage.aggregateType(),
+                    outboxMessage.aggregateId(),
+                    outboxMessage.eventType(),
+                    outboxMessage.payload(),
+                    OutboxStatus.PENDING,
+                    time,
+                    null,
+                    time,
+                    0, null,
+                    outboxMessage.topic()
+            );
 
-        port.save(event);
+            port.save(event);
+        }
     }
-}
