@@ -1,5 +1,7 @@
 package com.emrekiziltoprak.courier.outbox;
 
+import com.emrekiziltoprak.courier.contract.Message;
+
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Objects;
@@ -8,16 +10,17 @@ import java.util.UUID;
 public class OutboxWriter {
 
     private final OutboxPort port;
+    private final OutboxMessageFactory messageFactory;
     private final Clock clock;
 
-    public OutboxWriter(OutboxPort port, Clock clock) {
+    public OutboxWriter(OutboxPort port, OutboxMessageFactory messageFactory, Clock clock) {
         this.port = Objects.requireNonNull(port);
+        this.messageFactory = Objects.requireNonNull(messageFactory, "messageFactory cant be null");
         this.clock = Objects.requireNonNull(clock);
     }
 
-        public void writeToDB(OutboxMessage outboxMessage) {
-            Objects.requireNonNull(outboxMessage, "outboxMessage cant be null");
-            Objects.requireNonNull(outboxMessage.topic(), "topic cant be null");
+        public void writeToDB(String aggregateType, String topic, Message message) {
+            OutboxMessage outboxMessage = messageFactory.create(aggregateType, topic, message);
             OffsetDateTime time = OffsetDateTime.now(clock);
 
             OutboxEvent event = new OutboxEvent(
