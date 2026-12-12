@@ -1,0 +1,39 @@
+package com.emrekiziltoprak.courier.courierservice.messaging;
+
+
+import com.emrekiziltoprak.courier.contract.Envelope;
+import com.emrekiziltoprak.courier.contract.Message;
+import com.emrekiziltoprak.courier.contract.MessageTypeRegistry;
+import com.emrekiziltoprak.courier.contract.Topics;
+import com.emrekiziltoprak.courier.contract.command.courier.AssignCourier;
+import com.emrekiziltoprak.courier.courierservice.service.CourierService;
+import com.emrekiziltoprak.courier.outbox.EnvelopeReader;
+import lombok.RequiredArgsConstructor;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
+
+@Component
+@RequiredArgsConstructor
+public class CourierCommandConsumer {
+
+    private final MessageTypeRegistry registry;
+    private final ObjectMapper objectMapper;
+    private final CourierService courierService;
+    private final EnvelopeReader envelopeReader;
+
+    @KafkaListener(topics = Topics.COURIER_COMMANDS)
+    public void consume(ConsumerRecord<String,String> record){
+
+        Envelope<Message> envelope = envelopeReader.read(record.value());
+
+        switch (envelope.payload()) {
+            case AssignCourier command -> {
+                courierService.assign(command);
+            }
+            default -> throw new IllegalStateException("Unexpected value: " + envelope.payload());
+        }
+    }
+
+}
