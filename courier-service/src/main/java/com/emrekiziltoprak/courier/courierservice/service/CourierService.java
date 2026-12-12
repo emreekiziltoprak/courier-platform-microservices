@@ -3,13 +3,13 @@
     import com.emrekiziltoprak.courier.contract.command.courier.AssignCourier;
     import com.emrekiziltoprak.courier.courierservice.exception.CourierAlreadyAssignedError;
     import com.emrekiziltoprak.courier.courierservice.mapper.CourierMapper;
-    import com.emrekiziltoprak.courier.courierservice.model.AddCourierRequest;
-    import com.emrekiziltoprak.courier.courierservice.model.AddCourierResponse;
-    import com.emrekiziltoprak.courier.courierservice.model.Courier;
-    import com.emrekiziltoprak.courier.courierservice.model.CourierStatus;
+    import com.emrekiziltoprak.courier.courierservice.model.*;
     import com.emrekiziltoprak.courier.courierservice.repository.CourierRepository;
     import jakarta.transaction.Transactional;
     import lombok.RequiredArgsConstructor;
+    import org.springframework.data.domain.Page;
+    import org.springframework.data.domain.PageRequest;
+    import org.springframework.data.domain.Pageable;
     import org.springframework.stereotype.Service;
 
     import java.time.Instant;
@@ -40,5 +40,13 @@
         public AddCourierResponse addCourier(AddCourierRequest addCourierRequest) {
             Courier courier = mapper.toCourier(addCourierRequest);
             return mapper.toResponse(repository.save(courier));
+        }
+
+        public Page<CourierResponse> getCouriers(int page, int limit) {
+            int pageIndex = Math.max(0, page - 1);
+            Pageable pageable = PageRequest.of(pageIndex, limit);
+
+            Page<Courier> courierPage = repository.findAll(pageable);
+            return courierPage.map(mapper::toCourierResponse);
         }
     }

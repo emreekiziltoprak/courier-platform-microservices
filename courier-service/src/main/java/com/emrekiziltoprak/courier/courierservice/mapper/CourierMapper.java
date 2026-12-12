@@ -3,8 +3,10 @@ package com.emrekiziltoprak.courier.courierservice.mapper;
 import com.emrekiziltoprak.courier.courierservice.model.AddCourierRequest;
 import com.emrekiziltoprak.courier.courierservice.model.AddCourierResponse;
 import com.emrekiziltoprak.courier.courierservice.model.Courier;
+import com.emrekiziltoprak.courier.courierservice.model.CourierResponse;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 
@@ -21,5 +23,8 @@ public interface CourierMapper {
 
     @Mapping(source = "id", target = "courierId")
     AddCourierResponse toResponse(Courier courier);
+
+    CourierResponse toCourierResponse(Courier courier);
+
 
 }
