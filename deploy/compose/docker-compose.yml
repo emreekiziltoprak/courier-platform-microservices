@@ -1,6 +1,13 @@
 
 services:
 
+  redis:
+    image: redis:7-alpine
+    container_name: courier-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - courier-network
   kafka:
     image: apache/kafka:4.1.0
     container_name: courier-kafka
@@ -69,6 +76,7 @@ services:
 volumes:
   kafka_data:
   postgres_data:
+  redis_data:
 
 networks:
   courier-network:
