@@ -30,6 +30,7 @@ public class CourierCommandConsumer {
 
         switch (envelope.payload()) {
             case AssignCourier command -> {
+                //TODO:: assign courier to order and throw event CourierAssigned to order-service
                 courierService.assign(command);
             }
             default -> throw new IllegalStateException("Unexpected value: " + envelope.payload());

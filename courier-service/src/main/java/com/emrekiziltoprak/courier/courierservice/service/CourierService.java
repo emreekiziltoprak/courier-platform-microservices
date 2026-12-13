@@ -1,10 +1,15 @@
     package com.emrekiziltoprak.courier.courierservice.service;
 
     import com.emrekiziltoprak.courier.contract.command.courier.AssignCourier;
+    import com.emrekiziltoprak.courier.contract.event.CourierAssigned;
+    import com.emrekiziltoprak.courier.contract.geo.Location;
     import com.emrekiziltoprak.courier.courierservice.exception.CourierAlreadyAssignedError;
+    import com.emrekiziltoprak.courier.courierservice.exception.CourierNotFoundException;
     import com.emrekiziltoprak.courier.courierservice.mapper.CourierMapper;
     import com.emrekiziltoprak.courier.courierservice.model.*;
     import com.emrekiziltoprak.courier.courierservice.repository.CourierRepository;
+    import com.emrekiziltoprak.courier.outbox.OutboxMessageFactory;
+    import com.emrekiziltoprak.courier.outbox.OutboxWriter;
     import jakarta.transaction.Transactional;
     import lombok.RequiredArgsConstructor;
     import org.springframework.data.domain.Page;
@@ -13,12 +18,17 @@
     import org.springframework.stereotype.Service;
 
     import java.time.Instant;
+    import java.util.Objects;
     import java.util.Optional;
+    import java.util.UUID;
+
+    import static com.emrekiziltoprak.courier.contract.Topics.COURIER_EVENTS;
 
     @RequiredArgsConstructor
     @Service
     public class CourierService {
 
+        private final OutboxWriter writer;
         private final CourierRepository repository;
         private final CourierMapper mapper;
         @Transactional
@@ -33,8 +43,18 @@
                 //TODO:: assign this courier to order in cmd
                 if(courier.isPresent()){
                     courier.get().assignTo(command.orderId(), now);
+                    writer.writeToDB("Courier",COURIER_EVENTS, new CourierAssigned(command.orderId(), courier.get().getId(), command.pickupLocation()));
                 }
             }
+        }
+
+        @Transactional
+        public void goOnline(UUID courierId, Location location) {
+            Objects.requireNonNull(courierId, "courierId cant be null");
+            Objects.requireNonNull(location, "location cant be null");
+            Courier courier = repository.findById(courierId)
+                    .orElseThrow(() -> new CourierNotFoundException(courierId));
+            courier.goOnline(location);
         }
 
         public AddCourierResponse addCourier(AddCourierRequest addCourierRequest) {
