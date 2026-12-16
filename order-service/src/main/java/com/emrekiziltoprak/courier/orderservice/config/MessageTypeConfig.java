@@ -6,6 +6,7 @@ import com.emrekiziltoprak.courier.contract.MessageTypeRegistry;
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CancelPayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CapturePayment;
+import com.emrekiziltoprak.courier.contract.event.CourierAssigned;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorized;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptured;
 import com.emrekiziltoprak.courier.contract.event.stock.StockReserved;
@@ -22,7 +23,8 @@ public class MessageTypeConfig {
         List<Class<? extends Message>> messageClasses = List.of(
                 StockReserved.class,
                 PaymentAuthorized.class,
-                PaymentCaptured.class
+                PaymentCaptured.class,
+                CourierAssigned.class
         );
 
         return new MessageTypeRegistry(messageClasses);
