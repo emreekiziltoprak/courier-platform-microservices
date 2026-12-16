@@ -86,6 +86,11 @@ public class Courier {
         return new Courier(name, surname, vehicleType, phoneNumber, Instant.now());
     }
 
+    public static Instant oldestFreshLocation(Instant now) {
+        Objects.requireNonNull(now, "now cant be null");
+        return now.minus(LOCATION_FRESHNESS);
+    }
+
     public TransitionResult goOnline(Location location) {
         Objects.requireNonNull(location, "location cant be null");
         if (status != CourierStatus.OFFLINE) {

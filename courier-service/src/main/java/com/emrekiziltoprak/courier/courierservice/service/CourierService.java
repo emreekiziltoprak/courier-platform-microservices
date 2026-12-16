@@ -9,7 +9,6 @@
     import com.emrekiziltoprak.courier.courierservice.model.*;
     import com.emrekiziltoprak.courier.courierservice.redis.CourierRedisStore;
     import com.emrekiziltoprak.courier.courierservice.repository.CourierRepository;
-    import com.emrekiziltoprak.courier.outbox.OutboxMessageFactory;
     import com.emrekiziltoprak.courier.outbox.OutboxWriter;
     import jakarta.transaction.Transactional;
     import lombok.RequiredArgsConstructor;
@@ -41,7 +40,7 @@
                     throw new CourierAlreadyAssignedError("Courier"+ courierControl.get().getId()+"is already assigned");
             }
             else {
-                Optional<Courier> courier = repository.findNextAvailable(CourierStatus.AVAILABLE, now);
+                Optional<Courier> courier = repository.findNextAvailable(CourierStatus.AVAILABLE, Courier.oldestFreshLocation(now));
                 //TODO:: assign this courier to order in cmd
                 if(courier.isPresent()){
                     courier.get().assignTo(command.orderId(), now);
