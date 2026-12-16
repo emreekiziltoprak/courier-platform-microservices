@@ -17,6 +17,11 @@
             <artifactId>events-contract</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.emrekiziltoprak.courier</groupId>
+            <artifactId>domain-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>com.emrekiziltoprak.courier</groupId>

@@ -22,6 +22,7 @@
 
     <modules>
         <module>libs/events-contract</module>
+        <module>libs/domain-common</module>
         <module>courier-service</module>
         <module>notification-service</module>
         <module>payment-service</module>

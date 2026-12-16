@@ -1,4 +1,4 @@
-package com.emrekiziltoprak.courier.courierservice.model;
+package com.emrekiziltoprak.courier.domain;
 
 import java.util.List;
 import java.util.Objects;
