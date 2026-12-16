@@ -5,6 +5,7 @@ import com.emrekiziltoprak.courier.courierservice.model.AddCourierRequest;
 import com.emrekiziltoprak.courier.courierservice.model.AddCourierResponse;
 import com.emrekiziltoprak.courier.courierservice.model.CourierResponse;
 import com.emrekiziltoprak.courier.courierservice.model.GoOnlineRequest;
+import com.emrekiziltoprak.courier.courierservice.model.LocationUpdateRequest;
 import com.emrekiziltoprak.courier.courierservice.service.CourierService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,15 @@ public class CourierController {
             @Valid @RequestBody GoOnlineRequest request
     ) {
         courierService.goOnline(courierId, new Location(request.latitude(), request.longitude()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{courierId}/location")
+    public ResponseEntity<Void> updateLocation(
+            @PathVariable UUID courierId,
+            @Valid @RequestBody LocationUpdateRequest request
+    ) {
+        courierService.updateLocation(courierId, request);
         return ResponseEntity.noContent().build();
     }
 

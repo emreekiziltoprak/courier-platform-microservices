@@ -7,6 +7,7 @@
     import com.emrekiziltoprak.courier.courierservice.exception.CourierNotFoundException;
     import com.emrekiziltoprak.courier.courierservice.mapper.CourierMapper;
     import com.emrekiziltoprak.courier.courierservice.model.*;
+    import com.emrekiziltoprak.courier.courierservice.redis.CourierRedisStore;
     import com.emrekiziltoprak.courier.courierservice.repository.CourierRepository;
     import com.emrekiziltoprak.courier.outbox.OutboxMessageFactory;
     import com.emrekiziltoprak.courier.outbox.OutboxWriter;
@@ -31,6 +32,7 @@
         private final OutboxWriter writer;
         private final CourierRepository repository;
         private final CourierMapper mapper;
+        private final CourierRedisStore locationStore;
         @Transactional
         public void assign(AssignCourier command) {
             Instant now = Instant.now();
@@ -55,6 +57,16 @@
             Courier courier = repository.findById(courierId)
                     .orElseThrow(() -> new CourierNotFoundException(courierId));
             courier.goOnline(location);
+        }
+
+        public void updateLocation(UUID courierId, LocationUpdateRequest request) {
+            Objects.requireNonNull(courierId, "courierId cant be null");
+            Objects.requireNonNull(request, "request cant be null");
+            Location location = new Location(request.latitude(), request.longitude());
+            Courier courier = repository.findById(courierId)
+                    .orElseThrow(() -> new CourierNotFoundException(courierId));
+            locationStore.save(courierId, location.latitude(), location.longitude(),
+                    courier.getStatus(), request.bearing(), request.speed(), Instant.now());
         }
 
         public AddCourierResponse addCourier(AddCourierRequest addCourierRequest) {

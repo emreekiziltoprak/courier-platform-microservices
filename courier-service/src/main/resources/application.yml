@@ -1,5 +1,6 @@
 server:
   port: 8083
+
 spring:
   application:
     name: courier-service
@@ -27,3 +28,7 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       acks: all
+
+courier:
+  location:
+    cleanup-interval-ms: 2000
