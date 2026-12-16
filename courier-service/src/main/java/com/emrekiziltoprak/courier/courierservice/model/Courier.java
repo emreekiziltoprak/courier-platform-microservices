@@ -143,6 +143,8 @@ public class Courier {
     public TransitionResult assignTo(UUID orderId, Instant now) {
         Objects.requireNonNull(orderId, "orderId cant be null");
         Objects.requireNonNull(now, "now cant be null");
+        Objects.requireNonNull(now, "pickup location cant be null");
+
         if (status == CourierStatus.BUSY) {
             if (orderId.equals(orderId)) {
                 return new TransitionResult.Idempotent();
@@ -158,6 +160,7 @@ public class Courier {
                     "courier location is stale, last update at " + locationUpdatedAt));
         }
         this.orderId = orderId;
+
         transitionTo(CourierStatus.BUSY);
         return new TransitionResult.Applied();
     }

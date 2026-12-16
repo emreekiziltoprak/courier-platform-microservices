@@ -1,5 +1,6 @@
 server:
   port: 8083
+
 spring:
   application:
     name: courier-service
@@ -7,6 +8,10 @@ spring:
     url: jdbc:postgresql://localhost:5434/courier_db
     username: courier_admin
     password: courier_secret
+  data:
+    redis:
+      host: localhost
+      port: 6379
   flyway:
     locations: classpath:db/migration,classpath:db/outbox
   jpa:
@@ -23,3 +28,7 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       acks: all
+
+courier:
+  location:
+    cleanup-interval-ms: 2000

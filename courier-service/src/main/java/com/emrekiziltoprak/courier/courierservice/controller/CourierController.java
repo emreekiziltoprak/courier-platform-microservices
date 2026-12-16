@@ -1,8 +1,11 @@
 package com.emrekiziltoprak.courier.courierservice.controller;
 
+import com.emrekiziltoprak.courier.contract.geo.Location;
 import com.emrekiziltoprak.courier.courierservice.model.AddCourierRequest;
 import com.emrekiziltoprak.courier.courierservice.model.AddCourierResponse;
 import com.emrekiziltoprak.courier.courierservice.model.CourierResponse;
+import com.emrekiziltoprak.courier.courierservice.model.GoOnlineRequest;
+import com.emrekiziltoprak.courier.courierservice.model.LocationUpdateRequest;
 import com.emrekiziltoprak.courier.courierservice.service.CourierService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +13,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/courier")
@@ -31,5 +36,22 @@ public class CourierController {
         return ResponseEntity.ok(courierService.getCouriers(page, limit));
     }
 
+    @PostMapping("/{courierId}/online")
+    public ResponseEntity<Void> goOnline(
+            @PathVariable UUID courierId,
+            @Valid @RequestBody GoOnlineRequest request
+    ) {
+        courierService.goOnline(courierId, new Location(request.latitude(), request.longitude()));
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{courierId}/location")
+    public ResponseEntity<Void> updateLocation(
+            @PathVariable UUID courierId,
+            @Valid @RequestBody LocationUpdateRequest request
+    ) {
+        courierService.updateLocation(courierId, request);
+        return ResponseEntity.noContent().build();
+    }
 
 }
