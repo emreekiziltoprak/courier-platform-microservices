@@ -144,14 +144,13 @@ public class Courier {
     public TransitionResult assignTo(UUID orderId, Instant now) {
         Objects.requireNonNull(orderId, "orderId cant be null");
         Objects.requireNonNull(now, "now cant be null");
-        Objects.requireNonNull(now, "pickup location cant be null");
 
         if (status == CourierStatus.BUSY) {
-            if (orderId.equals(orderId)) {
+            if (orderId.equals(this.orderId)) {
                 return new TransitionResult.Idempotent();
             }
             return new TransitionResult.Conflict(List.of(
-                    "courier is already busy with order " + orderId));
+                    "courier is already busy with order " + this.orderId));
         }
         if (status == CourierStatus.OFFLINE) {
             return new TransitionResult.Conflict(List.of("courier is offline"));
@@ -171,9 +170,9 @@ public class Courier {
         if (status != CourierStatus.BUSY) {
             return new TransitionResult.Idempotent();
         }
-        if (!orderId.equals(orderId)) {
+        if (!orderId.equals(this.orderId)) {
             return new TransitionResult.Conflict(List.of(
-                    "courier is busy with order " + orderId + ", not " + orderId));
+                    "courier is busy with order " + this.orderId + ", not " + orderId));
         }
         this.orderId = null;
         transitionTo(CourierStatus.AVAILABLE);
