@@ -1,6 +1,6 @@
 package com.emrekiziltoprak.courier.payment.entity;
 
-import com.emrekiziltoprak.courier.payment.model.TransitionResult;
+import com.emrekiziltoprak.courier.domain.TransitionResult;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

@@ -1,5 +1,6 @@
 package com.emrekiziltoprak.courier.courierservice.model;
 
+import com.emrekiziltoprak.courier.domain.TransitionResult;
 import com.emrekiziltoprak.courier.contract.geo.Location;
 import jakarta.persistence.*;
 import lombok.AccessLevel;

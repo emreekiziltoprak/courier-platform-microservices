@@ -1,5 +1,6 @@
 package com.emrekiziltoprak.courier.orderservice.entity;
 
+import com.emrekiziltoprak.courier.domain.TransitionResult;
 import com.emrekiziltoprak.courier.contract.event.order.CancellationReason;
 import com.emrekiziltoprak.courier.contract.geo.Location;
 import com.emrekiziltoprak.courier.contract.payment.Amount;
@@ -65,6 +66,9 @@ public class Order {
     @Column(name = "courier_id")
     private UUID courierId;
 
+    @Column(name = "courier_deadline")
+    private Instant courierDeadline;
+
     @Column(name = "delivery_id")
     private UUID deliveryId;
 
@@ -117,6 +121,64 @@ public class Order {
     public static Order create(UUID customerId, List<OrderItem> items, Amount total,
                                Location pickup, Location dropoff) {
         return new Order(customerId, items, total, pickup, dropoff);
+    }
+
+    public TransitionResult markStockReserved() {
+        if (status == OrderStatus.STOCK_RESERVED) {
+            return new TransitionResult.Idempotent();
+        }
+        if (status != OrderStatus.PENDING) {
+            return stale("stock reserved");
+        }
+        transitionTo(OrderStatus.STOCK_RESERVED);
+        return new TransitionResult.Applied();
+    }
+
+    public TransitionResult markPaymentAuthorized(Instant courierDeadline) {
+        Objects.requireNonNull(courierDeadline, "courierDeadline cant be null");
+        if (status == OrderStatus.PAYMENT_AUTHORIZED) {
+            return new TransitionResult.Idempotent();
+        }
+        if (status != OrderStatus.STOCK_RESERVED) {
+            return stale("payment authorized");
+        }
+        this.courierDeadline = courierDeadline;
+        transitionTo(OrderStatus.PAYMENT_AUTHORIZED);
+        return new TransitionResult.Applied();
+    }
+
+    public TransitionResult assignCourier(UUID courierId) {
+        Objects.requireNonNull(courierId, "courierId cant be null");
+        if (status == OrderStatus.COURIER_ASSIGNED && courierId.equals(this.courierId)) {
+            return new TransitionResult.Idempotent();
+        }
+        if (status != OrderStatus.PAYMENT_AUTHORIZED) {
+            return stale("courier assigned");
+        }
+        this.courierId = courierId;
+        this.courierDeadline = null;
+        transitionTo(OrderStatus.COURIER_ASSIGNED);
+        return new TransitionResult.Applied();
+    }
+
+    public TransitionResult expireCourierWait(Instant now) {
+        Objects.requireNonNull(now, "now cant be null");
+        if (status != OrderStatus.PAYMENT_AUTHORIZED || courierDeadline == null || !courierDeadline.isBefore(now)) {
+            return stale("courier wait expiry");
+        }
+        this.courierDeadline = null;
+        this.cancellationReason = CancellationReason.TIMEOUT;
+        transitionTo(OrderStatus.CANCELLING);
+        return new TransitionResult.Applied();
+    }
+
+    private void transitionTo(OrderStatus next) {
+        this.status = next;
+        this.updatedAt = Instant.now();
+    }
+
+    private TransitionResult stale(String transition) {
+        return new TransitionResult.Stale(transition + " does not apply to status " + status);
     }
 
     public List<OrderItem> getItems() {
