@@ -18,6 +18,7 @@ public class PaymentCommandConsumer {
 
     private final EnvelopeReader envelopeReader;
     private final PaymentService paymentService;
+
     @KafkaListener(topics = Topics.PAYMENT_COMMANDS)
     public void consume(ConsumerRecord<String,String> record){
 
