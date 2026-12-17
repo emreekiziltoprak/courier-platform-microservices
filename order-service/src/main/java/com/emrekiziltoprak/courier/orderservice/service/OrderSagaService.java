@@ -7,7 +7,11 @@ import com.emrekiziltoprak.courier.contract.command.delivery.AssignDelivery;
 import com.emrekiziltoprak.courier.contract.command.inventory.ReleaseStock;
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CancelPayment;
+import com.emrekiziltoprak.courier.contract.command.payment.CapturePayment;
+import com.emrekiziltoprak.courier.contract.event.Delivered;
+import com.emrekiziltoprak.courier.contract.event.PickedUp;
 import com.emrekiziltoprak.courier.contract.event.delivery.DeliveryAssigned;
+import com.emrekiziltoprak.courier.contract.payment.Amount;
 import com.emrekiziltoprak.courier.orderservice.entity.Order;
 import com.emrekiziltoprak.courier.domain.TransitionResult;
 import com.emrekiziltoprak.courier.orderservice.repository.OrderRepository;
@@ -20,6 +24,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Currency;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -41,8 +46,7 @@ public class OrderSagaService {
 
     @Transactional
     public void onStockReserved(UUID orderId) {
-        apply(orderId, Order::markStockReserved, order -> outboxWriter.writeToDB("Payment", Topics.PAYMENT_COMMANDS,
-                new AuthorizePayment(order.getId().toString(), order.getId(), order.getCustomerId(), order.getTotal())));
+        apply(orderId, Order::markStockReserved, order -> outboxWriter.writeToDB("Payment", Topics.PAYMENT_COMMANDS, new AuthorizePayment(order.getId().toString(), order.getId(), order.getCustomerId(), order.getTotal())));
     }
 
     /*
@@ -50,24 +54,21 @@ public class OrderSagaService {
      */
     @Transactional
     public void onPaymentAuthorized(UUID orderId) {
-        apply(orderId, order -> order.markPaymentAuthorized(Instant.now().plus(courierWait)),
-                order -> outboxWriter.writeToDB("Courier", Topics.COURIER_COMMANDS,
-                        new AssignCourier(order.getId(), order.getPickup(), order.getDropoff())));
+        apply(orderId, order -> order.markPaymentAuthorized(Instant.now().plus(courierWait)), order -> outboxWriter.writeToDB("Courier", Topics.COURIER_COMMANDS, new AssignCourier(order.getId(), order.getPickup(), order.getDropoff())));
     }
 
     @Transactional
     public void onCourierAssigned(UUID orderId, UUID courierId) {
         apply(orderId, order -> order.assignCourier(courierId), order -> {
             //TODO:: AssignDelivery(courierId, pickup, dropoff)
-            outboxWriter.writeToDB("Delivery", Topics.DELIVERY_COMMANDS, new AssignDelivery(
-                    order.getId(), order.getCourierId(), order.getPickup(), order.getDropoff()
-            ));
+            outboxWriter.writeToDB("Delivery", Topics.DELIVERY_COMMANDS, new AssignDelivery(order.getId(), order.getCourierId(), order.getPickup(), order.getDropoff()));
         });
     }
 
     @Transactional
     public void onDeliveryAssigned(DeliveryAssigned event) {
-        apply(event.orderId(), order -> order.assignDelivery(event.deliveryId()), order -> {});
+        apply(event.orderId(), order -> order.assignDelivery(event.deliveryId()), order -> {
+        });
     }
 
     /*
@@ -82,6 +83,21 @@ public class OrderSagaService {
         });
     }
 
+    @Transactional
+    public void onDeliver(Delivered event) {
+        apply(event.orderId(), order -> order.markCompleted(event.deliveredAt()), order -> {
+            CapturePayment capturePayment = new CapturePayment(event.orderId(), order.getTotal());
+            outboxWriter.writeToDB("Payment", Topics.PAYMENT_COMMANDS, capturePayment);
+        });
+    }
+
+    @Transactional
+    public void onPickedUp(PickedUp event) {
+        apply(event.orderId(), order -> order.markPickedUp(), order -> {
+            CapturePayment capturePayment = new CapturePayment(event.orderId(), order.getTotal());
+            outboxWriter.writeToDB("Payment", Topics.PAYMENT_COMMANDS, capturePayment);
+        });
+    }
 
     private void apply(UUID orderId, Function<Order, TransitionResult> transition, Consumer<Order> onApplied) {
         Objects.requireNonNull(orderId, "orderId cant be null");

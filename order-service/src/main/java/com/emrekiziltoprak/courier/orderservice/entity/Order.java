@@ -199,15 +199,35 @@ public class Order {
 
     public TransitionResult assignDelivery(UUID deliveryId) {
         Objects.requireNonNull(deliveryId, "deliveryId cant be null");
-        if(this.deliveryId != null && this.deliveryId.equals(deliveryId)){
+        if (this.deliveryId != null && this.deliveryId.equals(deliveryId)) {
             return new TransitionResult.Idempotent();
         }
         //only transition from courier-assigned to -> delivery-assigned
-        if(!this.status.equals(OrderStatus.COURIER_ASSIGNED)) {
+        if (!this.status.equals(OrderStatus.COURIER_ASSIGNED)) {
             return stale("delivery assigned");
         }
         this.deliveryId = deliveryId;
         transitionTo(OrderStatus.DELIVERY_ASSIGNED);
+        return new TransitionResult.Applied();
+    }
+
+    public TransitionResult markPickedUp() {
+
+
+
+        if (!this.status.equals(OrderStatus.DELIVERY_ASSIGNED)) {
+            return new TransitionResult.Stale("cannot capture payment except delivery assigned status");
+        }
+
+        transitionTo(OrderStatus.PICKED_UP);
+        return new TransitionResult.Applied();
+    }
+
+    public TransitionResult markCompleted(Instant deliveredAt) {
+        if(this.status != OrderStatus.PICKED_UP) {
+            stale("cannot complete order except picked up status");
+        }
+        this.transitionTo(OrderStatus.COMPLETED);
         return new TransitionResult.Applied();
     }
 }

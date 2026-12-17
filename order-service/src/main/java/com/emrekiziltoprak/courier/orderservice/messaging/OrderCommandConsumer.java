@@ -4,6 +4,8 @@ import com.emrekiziltoprak.courier.contract.Envelope;
 import com.emrekiziltoprak.courier.contract.Message;
 import com.emrekiziltoprak.courier.contract.Topics;
 import com.emrekiziltoprak.courier.contract.event.CourierAssigned;
+import com.emrekiziltoprak.courier.contract.event.Delivered;
+import com.emrekiziltoprak.courier.contract.event.PickedUp;
 import com.emrekiziltoprak.courier.contract.event.delivery.DeliveryAssigned;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorized;
 import com.emrekiziltoprak.courier.contract.event.stock.StockReserved;
@@ -28,6 +30,12 @@ public class OrderCommandConsumer {
        switch(envelope.payload()) {
            case DeliveryAssigned event -> {
                saga.onDeliveryAssigned(event);
+           }
+           case PickedUp event -> {
+               saga.onPickedUp(event);
+           }
+           case Delivered event -> {
+               saga.onDeliver(event);
            }
            default -> throw new IllegalStateException("Unexpected value: " + envelope.payload());
        }
