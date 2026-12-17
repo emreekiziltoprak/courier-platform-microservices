@@ -6,6 +6,7 @@ import com.emrekiziltoprak.courier.contract.command.courier.AssignCourier;
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CancelPayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CapturePayment;
+import com.emrekiziltoprak.courier.contract.event.Delivered;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,7 +18,8 @@ public class MessageTypeConfig {
     @Bean
     public MessageTypeRegistry messageTypeRegistry() {
         List<Class<? extends Message>> messageClasses = List.of(
-                AssignCourier.class
+                AssignCourier.class,
+                Delivered.class
         );
 
         return new MessageTypeRegistry(messageClasses);

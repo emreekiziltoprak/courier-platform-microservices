@@ -1,17 +1,23 @@
     package com.emrekiziltoprak.courier.courierservice.service;
 
-    import com.emrekiziltoprak.courier.contract.command.courier.AssignCourier;
+    import
+            com.emrekiziltoprak.courier.contract.command.courier.AssignCourier;
     import com.emrekiziltoprak.courier.contract.event.CourierAssigned;
+    import com.emrekiziltoprak.courier.contract.event.Delivered;
     import com.emrekiziltoprak.courier.contract.geo.Location;
     import com.emrekiziltoprak.courier.courierservice.exception.CourierAlreadyAssignedError;
+    import com.emrekiziltoprak.courier.courierservice.exception.CourierConflictException;
     import com.emrekiziltoprak.courier.courierservice.exception.CourierNotFoundException;
+    import com.emrekiziltoprak.courier.courierservice.exception.StaleCourierTransitionException;
     import com.emrekiziltoprak.courier.courierservice.mapper.CourierMapper;
     import com.emrekiziltoprak.courier.courierservice.model.*;
     import com.emrekiziltoprak.courier.courierservice.redis.CourierRedisStore;
     import com.emrekiziltoprak.courier.courierservice.repository.CourierRepository;
+    import com.emrekiziltoprak.courier.domain.TransitionResult;
     import com.emrekiziltoprak.courier.outbox.OutboxWriter;
     import jakarta.transaction.Transactional;
     import lombok.RequiredArgsConstructor;
+    import lombok.extern.slf4j.Slf4j;
     import org.springframework.data.domain.Page;
     import org.springframework.data.domain.PageRequest;
     import org.springframework.data.domain.Pageable;
@@ -23,7 +29,7 @@
     import java.util.UUID;
 
     import static com.emrekiziltoprak.courier.contract.Topics.COURIER_EVENTS;
-
+    @Slf4j
     @RequiredArgsConstructor
     @Service
     public class CourierService {
@@ -79,5 +85,33 @@
 
             Page<Courier> courierPage = repository.findAll(pageable);
             return courierPage.map(mapper::toCourierResponse);
+        }
+
+        @Transactional
+        public void releaseCourier(Delivered command) {
+            Optional<Courier> courier = repository.findById(command.courierId());
+
+            if(courier.isEmpty()) {
+                throw new CourierNotFoundException(command.courierId());
+            }
+            else {
+                TransitionResult result = courier.get().release(command.orderId());
+
+                switch (result) {
+                    case TransitionResult.Stale stale -> {
+                        throw new StaleCourierTransitionException(stale.reason());
+                    }
+                    case TransitionResult.Idempotent idempotent -> {
+                        log.debug("Courier {} is busy", courier);
+                    }
+                    case TransitionResult.Conflict conflict -> {
+                        throw new CourierConflictException(conflict.details());
+                    }
+                    case TransitionResult.Applied applied -> {
+                        return;
+                    }
+                }
+            }
+
         }
     }
