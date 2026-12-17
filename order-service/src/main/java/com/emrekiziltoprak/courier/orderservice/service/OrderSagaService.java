@@ -3,9 +3,11 @@ package com.emrekiziltoprak.courier.orderservice.service;
 import com.emrekiziltoprak.courier.contract.Topics;
 import com.emrekiziltoprak.courier.contract.command.courier.AssignCourier;
 import com.emrekiziltoprak.courier.contract.command.courier.ReleaseCourier;
+import com.emrekiziltoprak.courier.contract.command.delivery.AssignDelivery;
 import com.emrekiziltoprak.courier.contract.command.inventory.ReleaseStock;
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CancelPayment;
+import com.emrekiziltoprak.courier.contract.event.delivery.DeliveryAssigned;
 import com.emrekiziltoprak.courier.orderservice.entity.Order;
 import com.emrekiziltoprak.courier.domain.TransitionResult;
 import com.emrekiziltoprak.courier.orderservice.repository.OrderRepository;
@@ -23,6 +25,9 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+/*
+orchestrates Order Saga: stock reservation, courier assignment, authorize payment
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -40,6 +45,9 @@ public class OrderSagaService {
                 new AuthorizePayment(order.getId().toString(), order.getId(), order.getCustomerId(), order.getTotal())));
     }
 
+    /*
+    when payment is authorized, courier timeout now+5min is added to Order entity
+     */
     @Transactional
     public void onPaymentAuthorized(UUID orderId) {
         apply(orderId, order -> order.markPaymentAuthorized(Instant.now().plus(courierWait)),
@@ -50,9 +58,21 @@ public class OrderSagaService {
     @Transactional
     public void onCourierAssigned(UUID orderId, UUID courierId) {
         apply(orderId, order -> order.assignCourier(courierId), order -> {
+            //TODO:: AssignDelivery(courierId, pickup, dropoff)
+            outboxWriter.writeToDB("Delivery", Topics.DELIVERY_COMMANDS, new AssignDelivery(
+                    order.getId(), order.getCourierId(), order.getPickup(), order.getDropoff()
+            ));
         });
     }
 
+    @Transactional
+    public void onDeliveryAssigned(DeliveryAssigned event) {
+        apply(event.orderId(), order -> order.assignDelivery(event.deliveryId()), order -> {});
+    }
+
+    /*
+    cancel order on courier timeout when Payment is in Authorized status
+     */
     @Transactional
     public void expireCourierWait(UUID orderId) {
         apply(orderId, order -> order.expireCourierWait(Instant.now()), order -> {
@@ -61,6 +81,7 @@ public class OrderSagaService {
             outboxWriter.writeToDB("Inventory", Topics.INVENTORY_COMMANDS, new ReleaseStock(order.getId()));
         });
     }
+
 
     private void apply(UUID orderId, Function<Order, TransitionResult> transition, Consumer<Order> onApplied) {
         Objects.requireNonNull(orderId, "orderId cant be null");
@@ -77,4 +98,5 @@ public class OrderSagaService {
             case TransitionResult.Conflict conflict -> log.warn("Order {} conflict: {}", orderId, conflict.details());
         }
     }
+
 }

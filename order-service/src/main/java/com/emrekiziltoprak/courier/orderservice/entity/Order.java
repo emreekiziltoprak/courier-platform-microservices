@@ -196,4 +196,18 @@ public class Order {
     public Location getDropoff() {
         return new Location(dropoffLat, dropoffLon);
     }
+
+    public TransitionResult assignDelivery(UUID deliveryId) {
+        Objects.requireNonNull(deliveryId, "deliveryId cant be null");
+        if(this.deliveryId != null && this.deliveryId.equals(deliveryId)){
+            return new TransitionResult.Idempotent();
+        }
+        //only transition from courier-assigned to -> delivery-assigned
+        if(!this.status.equals(OrderStatus.COURIER_ASSIGNED)) {
+            return stale("delivery assigned");
+        }
+        this.deliveryId = deliveryId;
+        transitionTo(OrderStatus.DELIVERY_ASSIGNED);
+        return new TransitionResult.Applied();
+    }
 }
