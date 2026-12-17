@@ -3,6 +3,7 @@ package com.emrekiziltoprak.courier.deliveryservice.service;
 import com.emrekiziltoprak.courier.contract.Topics;
 import com.emrekiziltoprak.courier.contract.command.delivery.AssignDelivery;
 import com.emrekiziltoprak.courier.contract.command.delivery.CancelDelivery;
+import com.emrekiziltoprak.courier.contract.event.Delivered;
 import com.emrekiziltoprak.courier.contract.event.PickedUp;
 import com.emrekiziltoprak.courier.contract.event.delivery.DeliveryAssigned;
 import com.emrekiziltoprak.courier.deliveryservice.exception.DeliveryConflictException;
@@ -89,7 +90,28 @@ public class DeliveryService {
     @Transactional
     public void deliver(UUID deliveryId) {
         Objects.requireNonNull(deliveryId, "deliveryId cant be null");
-        throw new UnsupportedOperationException("deliver is not implemented yet");
+        Optional<Delivery> delivery = repository.findById(deliveryId);
+
+        if (delivery.isEmpty()) {
+            throw new DeliveryNotFoundException(deliveryId);
+        } else {
+            TransitionResult result = delivery.get().markDelivered(Instant.now());
+
+            switch (result) {
+                case TransitionResult.Applied applied -> {
+                    Delivered deliveredEvent = new Delivered(delivery.get().getOrderId(), delivery.get().getId(),
+                            delivery.get().getCourierId(), delivery.get().getDeliveredAt());
+                    
+                    outboxWriter.writeToDB("Delivery", Topics.DELIVERY_EVENTS, deliveredEvent);
+                }
+
+
+                case TransitionResult.Stale stale -> {
+                    throw new StaleDeliveryTransitionException(stale.reason());
+                }
+                default -> throw new IllegalStateException("Unexpected value: " + result);
+            }
+        }
     }
 
     @Transactional(readOnly = true)
