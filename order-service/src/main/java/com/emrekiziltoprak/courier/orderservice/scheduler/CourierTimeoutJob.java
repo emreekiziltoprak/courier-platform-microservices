@@ -21,6 +21,7 @@ public class CourierTimeoutJob {
 
     @Scheduled(fixedDelayString = "${order.courier-wait-check-ms:30000}")
     public void cancelOrdersWithoutCourier() {
+        //compare now with the courierDeadline column
         for (UUID orderId : orderRepository.findIdsWithExpiredCourierDeadline(
                 OrderStatus.PAYMENT_AUTHORIZED, Instant.now())) {
             try {
