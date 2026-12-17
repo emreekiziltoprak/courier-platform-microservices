@@ -85,8 +85,20 @@ public class Delivery {
     }
 
     public TransitionResult markPickedUp(Instant now) {
+
         Objects.requireNonNull(now, "now cant be null");
-        throw new UnsupportedOperationException("markPickedUp is not implemented yet");
+
+        if(this.status.equals(DeliveryStatus.PICKED_UP)) {
+            return new TransitionResult.Idempotent();
+        }
+        else if(!this.status.equals(DeliveryStatus.ASSIGNED)) {
+            return new TransitionResult.Stale("cannot mark picked up from" + this.status);
+        }
+
+        this.pickedUpAt = now;
+        this.updatedAt = Instant.now();
+        this.status = DeliveryStatus.PICKED_UP;
+        return new TransitionResult.Applied();
     }
 
     public TransitionResult markDelivered(Instant now) {
