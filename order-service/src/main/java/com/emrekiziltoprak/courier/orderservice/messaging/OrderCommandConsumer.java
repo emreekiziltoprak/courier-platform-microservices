@@ -4,6 +4,9 @@ import com.emrekiziltoprak.courier.contract.Envelope;
 import com.emrekiziltoprak.courier.contract.Message;
 import com.emrekiziltoprak.courier.contract.Topics;
 import com.emrekiziltoprak.courier.contract.event.CourierAssigned;
+import com.emrekiziltoprak.courier.contract.event.Delivered;
+import com.emrekiziltoprak.courier.contract.event.PickedUp;
+import com.emrekiziltoprak.courier.contract.event.delivery.DeliveryAssigned;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorized;
 import com.emrekiziltoprak.courier.contract.event.stock.StockReserved;
 import com.emrekiziltoprak.courier.orderservice.service.OrderSagaService;
@@ -19,6 +22,24 @@ public class OrderCommandConsumer {
 
     private final EnvelopeReader envelopeReader;
     private final OrderSagaService saga;
+
+    @KafkaListener(topics = Topics.DELIVERY_EVENTS)
+    public void consumeDeliveryEvents(ConsumerRecord<String, String> record) {
+       Envelope<Message> envelope = envelopeReader.read(record.value());
+
+       switch(envelope.payload()) {
+           case DeliveryAssigned event -> {
+               saga.onDeliveryAssigned(event);
+           }
+           case PickedUp event -> {
+               saga.onPickedUp(event);
+           }
+           case Delivered event -> {
+               saga.onDeliver(event);
+           }
+           default -> throw new IllegalStateException("Unexpected value: " + envelope.payload());
+       }
+    }
 
     @KafkaListener(topics = Topics.INVENTORY_EVENTS)
     public void consume(ConsumerRecord<String, String> record) {
