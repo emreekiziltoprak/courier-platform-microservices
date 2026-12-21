@@ -34,6 +34,9 @@ spring:
 courier:
   location:
     cleanup-interval-ms: 2000
+  simulator:
+    count: 3
+    interval-ms: 3000
 
 cors:
   allowed-origins: http://localhost:8089
