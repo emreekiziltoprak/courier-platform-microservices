@@ -8,6 +8,7 @@ import com.emrekiziltoprak.courier.contract.inventory.StockItem;
 import com.emrekiziltoprak.courier.inventoryservice.entity.Stock;
 import com.emrekiziltoprak.courier.inventoryservice.entity.StockReservation;
 import com.emrekiziltoprak.courier.inventoryservice.mapper.InventoryMapper;
+import com.emrekiziltoprak.courier.inventoryservice.model.StockResponse;
 import com.emrekiziltoprak.courier.inventoryservice.repository.InventoryRepository;
 import com.emrekiziltoprak.courier.inventoryservice.repository.StockReservationRepository;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
@@ -16,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,6 +29,15 @@ public class InventoryService {
     private final InventoryMapper inventoryMapper;
     private final StockReservationRepository stockReservationRepository;
     private final OutboxWriter outboxWriter;
+
+    @Transactional
+    public StockResponse restock(UUID productId, int quantity) {
+        Objects.requireNonNull(productId, "productId cant be null");
+        Stock stock = repository.findForUpdateByProductId(productId)
+                .orElseGet(() -> Stock.of(productId, 0));
+        stock.restock(quantity);
+        return inventoryMapper.toStockResponse(repository.save(stock));
+    }
 
     // Works for each item with different product IDs
     @Transactional

@@ -13,5 +13,7 @@ public interface InventoryRepository extends JpaRepository<Stock, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Stock> findByProductIdAndAvailableGreaterThanEqual(UUID productId, int quantity);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Stock> findForUpdateByProductId(UUID productId);
 
 }

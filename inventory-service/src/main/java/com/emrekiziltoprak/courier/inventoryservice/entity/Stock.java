@@ -42,6 +42,12 @@ public class Stock {
         this.updatedAt = Instant.now();
     }
 
+    public void restock(int quantity) {
+        validatePositiveQuantity(quantity);
+        this.available = Math.addExact(this.available, quantity);
+        this.updatedAt = Instant.now();
+    }
+
     public void reserve(int quantity) {
         validatePositiveQuantity(quantity);
         if (this.available < quantity) {
