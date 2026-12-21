@@ -19,6 +19,8 @@ spring:
       ddl-auto: validate
   kafka:
     bootstrap-servers: localhost:29092
+    listener:
+      observation-enabled: true
     consumer:
       group-id: courier-service
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
@@ -32,3 +34,17 @@ spring:
 courier:
   location:
     cleanup-interval-ms: 2000
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  otlp:
+    metrics:
+      export:
+        enabled: false

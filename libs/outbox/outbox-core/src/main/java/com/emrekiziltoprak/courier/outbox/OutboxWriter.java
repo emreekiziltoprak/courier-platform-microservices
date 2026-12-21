@@ -12,11 +12,13 @@ public class OutboxWriter {
     private final OutboxPort port;
     private final OutboxMessageFactory messageFactory;
     private final Clock clock;
+    private final TraceContextProvider contextProvider;
 
-    public OutboxWriter(OutboxPort port, OutboxMessageFactory messageFactory, Clock clock) {
+    public OutboxWriter(OutboxPort port, OutboxMessageFactory messageFactory, Clock clock, TraceContextProvider contextProvider) {
         this.port = Objects.requireNonNull(port);
         this.messageFactory = Objects.requireNonNull(messageFactory, "messageFactory cant be null");
         this.clock = Objects.requireNonNull(clock);
+        this.contextProvider = Objects.requireNonNull(contextProvider, "contextProvider cant be null");
     }
 
         public void writeToDB(String aggregateType, String topic, Message message) {
@@ -34,7 +36,8 @@ public class OutboxWriter {
                     null,
                     time,
                     0, null,
-                    outboxMessage.topic()
+                    outboxMessage.topic(),
+                    contextProvider.currentTraceparent()
             );
 
             port.save(event);

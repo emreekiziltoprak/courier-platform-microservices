@@ -22,19 +22,19 @@ public class JdbcOutboxAdapter implements OutboxPort {
         jdbc.update("""
                 INSERT INTO outbox_event
                   (id, aggregate_type, aggregate_id, event_type, payload, status,
-                   created_at, published_at, next_attempt_at, retry_count, last_error, topic)
-                VALUES (?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?)
+                   created_at, published_at, next_attempt_at, retry_count, last_error, topic, traceparent)
+                VALUES (?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 e.id(), e.aggregateType(), e.aggregateId(), e.eventType(), e.payload(),
                 e.status().name(), e.createdAt(), e.publishedAt(), e.nextAttemptAt(),
-                e.retryCount(), e.lastError(), e.topic());
+                e.retryCount(), e.lastError(), e.topic(), e.traceparent());
     }
 
     @Override
     public List<OutboxEvent> claimProcessableEvents(int limit, OffsetDateTime now) {
         return jdbc.query("""
             SELECT id, aggregate_type, aggregate_id, event_type, payload, status,
-                   created_at, published_at, next_attempt_at, retry_count, last_error, topic
+                   created_at, published_at, next_attempt_at, retry_count, last_error, topic, traceparent
             FROM outbox_event
             WHERE status = 'PENDING' AND next_attempt_at <= ?
             ORDER BY created_at
@@ -53,7 +53,8 @@ public class JdbcOutboxAdapter implements OutboxPort {
                         rs.getObject("next_attempt_at", OffsetDateTime.class),
                         rs.getInt("retry_count"),
                         rs.getString("last_error"),
-                        rs.getString("topic")),
+                        rs.getString("topic"),
+                rs.getString("traceparent")),
                 now, limit);
     }
 
