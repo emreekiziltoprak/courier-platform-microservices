@@ -34,8 +34,8 @@ public class CourierRedisStore {
 
         CourierRedisState state = new CourierRedisState(courierId, status, lat, lon, speed, bearing, now);
         saveCourierState(state);
-        saveCourierLocation(state);
         saveCourierLastSeen(state);
+        saveCourierLocation(state);
     }
 
     private void saveCourierState(CourierRedisState state) {
