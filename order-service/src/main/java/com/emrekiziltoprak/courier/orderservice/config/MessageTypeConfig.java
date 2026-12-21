@@ -10,6 +10,7 @@ import com.emrekiziltoprak.courier.contract.event.CourierAssigned;
 import com.emrekiziltoprak.courier.contract.event.delivery.DeliveryAssigned;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorized;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptured;
+import com.emrekiziltoprak.courier.contract.event.stock.OutOfStock;
 import com.emrekiziltoprak.courier.contract.event.stock.StockReserved;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,7 +27,8 @@ public class MessageTypeConfig {
                 PaymentAuthorized.class,
                 PaymentCaptured.class,
                 CourierAssigned.class,
-                DeliveryAssigned.class
+                DeliveryAssigned.class,
+                OutOfStock.class
         );
 
         return new MessageTypeRegistry(messageClasses);
