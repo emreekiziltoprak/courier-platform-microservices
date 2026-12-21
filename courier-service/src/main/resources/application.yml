@@ -35,6 +35,9 @@ courier:
   location:
     cleanup-interval-ms: 2000
 
+cors:
+  allowed-origins: http://localhost:8089
+
 management:
   tracing:
     sampling:
