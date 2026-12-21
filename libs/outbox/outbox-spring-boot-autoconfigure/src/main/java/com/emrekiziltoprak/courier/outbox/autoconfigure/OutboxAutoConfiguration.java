@@ -7,6 +7,8 @@ import com.emrekiziltoprak.courier.outbox.OutboxPort;
 import com.emrekiziltoprak.courier.outbox.OutboxProcessor;
 import com.emrekiziltoprak.courier.outbox.OutboxPublisher;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
+import io.micrometer.tracing.Tracer;
+import io.micrometer.tracing.propagation.Propagator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -33,14 +35,19 @@ public class OutboxAutoConfiguration {
     }
 
     @Bean
-    public OutboxWriter outboxWriter(OutboxPort outboxPort, OutboxMessageFactory outboxMessageFactory) {
-        return new OutboxWriter(outboxPort, outboxMessageFactory, Clock.systemUTC());
+    public OutboxWriter outboxWriter(OutboxPort outboxPort, OutboxMessageFactory outboxMessageFactory, MicrometerTraceContextProvider micrometerTraceContextProvider) {
+        return new OutboxWriter(outboxPort, outboxMessageFactory, Clock.systemUTC(), micrometerTraceContextProvider);
     }
 
     @Bean
     public OutboxMessageFactory outboxMessageFactory(ObjectMapper objectMapper,
                                                      @Value("${spring.application.name}") String source) {
         return new OutboxMessageFactory(objectMapper, source);
+    }
+
+    @Bean
+    public MicrometerTraceContextProvider traceContextProvider(Tracer tracer, Propagator propagator){
+            return new MicrometerTraceContextProvider(tracer, propagator);
     }
 
     @Bean

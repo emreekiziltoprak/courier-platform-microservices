@@ -14,5 +14,6 @@ public record OutboxEvent(
         OffsetDateTime publishedAt,
         OffsetDateTime nextAttemptAt,
         int retryCount, String lastError,
-        String topic
+        String topic,
+        String traceparent
 )  {}

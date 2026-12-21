@@ -73,6 +73,15 @@ services:
     networks:
       - courier-network
 
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    container_name: courier-jaeger
+    ports:
+      - "4318:4318"
+      - "16686:16686"
+    networks:
+      - courier-network
+
 volumes:
   kafka_data:
   postgres_data:
