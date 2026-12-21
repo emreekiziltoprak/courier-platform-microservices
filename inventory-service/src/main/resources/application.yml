@@ -1,5 +1,5 @@
 server:
-  port: 8082
+  port: 8085
 
 spring:
   application:
@@ -9,7 +9,8 @@ spring:
     username: courier_admin
     password: courier_secret
   flyway:
-    locations: classpath:db/migration,classpath:db/outbox
+    locations: classpath:db/migration,classpath:db/
+    out-of-order: true
   jpa:
     hibernate:
       ddl-auto: validate

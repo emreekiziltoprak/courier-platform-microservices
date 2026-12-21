@@ -28,16 +28,21 @@ public class Stock {
     @Column(nullable = false)
     private int reserved;
 
+    @Column(name="stock_name", nullable = false)
+    private String stockName;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    private Stock(UUID productId, int available) {
+    private Stock(UUID productId, int available, String stockName) {
         Objects.requireNonNull(productId, "productId cant be null");
+        Objects.requireNonNull(stockName, "stockname cant be null");
         if (available < 0) {
             throw new IllegalArgumentException("available cant be negative, was " + available);
         }
         this.productId = productId;
         this.available = available;
+        this.stockName = stockName;
         this.reserved = 0;
         this.updatedAt = Instant.now();
     }
@@ -83,7 +88,7 @@ public class Stock {
         }
     }
 
-    public static Stock of(UUID productId, int available) {
-        return new Stock(productId, available);
+    public static Stock of(UUID productId, int available, String stockName) {
+        return new Stock(productId, available, stockName);
     }
 }

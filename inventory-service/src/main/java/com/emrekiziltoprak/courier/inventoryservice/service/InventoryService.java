@@ -8,12 +8,18 @@ import com.emrekiziltoprak.courier.contract.inventory.StockItem;
 import com.emrekiziltoprak.courier.inventoryservice.entity.Stock;
 import com.emrekiziltoprak.courier.inventoryservice.entity.StockReservation;
 import com.emrekiziltoprak.courier.inventoryservice.mapper.InventoryMapper;
+import com.emrekiziltoprak.courier.inventoryservice.model.AddStockRequest;
+import com.emrekiziltoprak.courier.inventoryservice.model.AddStockResponse;
 import com.emrekiziltoprak.courier.inventoryservice.model.StockResponse;
 import com.emrekiziltoprak.courier.inventoryservice.repository.InventoryRepository;
 import com.emrekiziltoprak.courier.inventoryservice.repository.StockReservationRepository;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
 import jakarta.transaction.Transactional;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -30,11 +36,12 @@ public class InventoryService {
     private final StockReservationRepository stockReservationRepository;
     private final OutboxWriter outboxWriter;
 
+
     @Transactional
     public StockResponse restock(UUID productId, int quantity) {
         Objects.requireNonNull(productId, "productId cant be null");
         Stock stock = repository.findForUpdateByProductId(productId)
-                .orElseGet(() -> Stock.of(productId, 0));
+                .orElseGet(() -> Stock.of(productId, 0, ""));
         stock.restock(quantity);
         return inventoryMapper.toStockResponse(repository.save(stock));
     }
@@ -68,5 +75,17 @@ public class InventoryService {
 
         }
         outboxWriter.writeToDB("StockReservation", Topics.INVENTORY_EVENTS, new StockReserved(orderId));
+    }
+
+    public AddStockResponse addStock(AddStockRequest request) {
+        Stock stock = Stock.of(request.productId(), request.quantity(), request.stockName());
+        return inventoryMapper.toAddStockResponse(repository.save(stock));
+    }
+
+    public Page<StockResponse> getAllStocks(int page, int limit) {
+        int pageIndex = Math.max(0, page - 1);
+        Pageable pageable = PageRequest.of(pageIndex, limit);
+        Page<Stock> stockPage = repository.findAll(pageable);
+        return stockPage.map(inventoryMapper::toStockResponse);
     }
 }

@@ -82,6 +82,13 @@ services:
     networks:
       - courier-network
 
+  swagger-ui:
+    image: swaggerapi/swagger-ui
+    ports: ["8089:8080"]
+    environment:
+        URLS: '[{"url":"http://localhost:8081/v3/api-docs","name":"order"},
+        {"url":"http://localhost:8085/v3/api-docs","name":"inventory"}]'
+
 volumes:
   kafka_data:
   postgres_data:
@@ -90,3 +97,4 @@ volumes:
 networks:
   courier-network:
     driver: bridge
+
