@@ -29,6 +29,9 @@ spring:
 order:
   courier-wait: 5m
 
+cors:
+  allowed-origins: http://localhost:8089
+
 management:
   tracing:
     sampling:
