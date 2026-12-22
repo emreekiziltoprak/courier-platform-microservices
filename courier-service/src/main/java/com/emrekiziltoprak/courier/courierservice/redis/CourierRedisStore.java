@@ -1,14 +1,10 @@
 package com.emrekiziltoprak.courier.courierservice.redis;
 
-import com.emrekiziltoprak.courier.contract.geo.Location;
 import com.emrekiziltoprak.courier.courierservice.model.CourierStatus;
-import com.emrekiziltoprak.courier.courierservice.model.NearbyCourier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.geo.Distance;
-import org.springframework.data.geo.GeoResults;
-import org.springframework.data.geo.Metrics;
-import org.springframework.data.geo.Point;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.geo.*;
 import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.domain.geo.GeoReference;
@@ -16,9 +12,7 @@ import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -69,35 +63,12 @@ public class CourierRedisStore {
                 state.updatedAt().toEpochMilli());
     }
 
-    public List<NearbyCourier> findNearbyAvailable(Location center, double radiusKm, int limit) {
-        Objects.requireNonNull(center, "center cant be null");
-        GeoResults<RedisGeoCommands.GeoLocation<String>> results = redis.opsForGeo().search(
-                CourierRedisKeys.GEO_AVAILABLE,
-                GeoReference.fromCoordinate(center.longitude(), center.latitude()),
-                new Distance(radiusKm, Metrics.KILOMETERS),
-                RedisGeoCommands.GeoSearchCommandArgs.newGeoSearchArgs()
-                        .includeDistance()
-                        .includeCoordinates()
-                        .sortAscending()
-                        .limit(limit));
-
-        if (results == null) {
-            return List.of();
-        }
-
-        return results.getContent().stream()
-                .map(result -> new NearbyCourier(
-                        UUID.fromString(result.getContent().getName()),
-                        result.getDistance().getValue(),
-                        result.getContent().getPoint().getY(),
-                        result.getContent().getPoint().getX()))
-                .toList();
-    }
-
-    public Optional<Instant> findLastSeen(UUID courierId) {
-        Objects.requireNonNull(courierId, "courierId cant be null");
-        Double score = redis.opsForZSet().score(CourierRedisKeys.LAST_SEEN, courierId.toString());
-        return Optional.ofNullable(score).map(millis -> Instant.ofEpochMilli(millis.longValue()));
+    //todo:: km based search + last available search
+    public GeoResults<RedisGeoCommands.GeoLocation<String>> findNextAvailable(double longitude, double latitude, double radius) {
+        GeoResults<RedisGeoCommands.GeoLocation<String>> locations = redis.opsForGeo()
+                .search(CourierRedisKeys.GEO_AVAILABLE, GeoReference.fromCoordinate(longitude, latitude), new Distance(radius, Metrics.KILOMETERS),
+                RedisGeoCommands.GeoSearchCommandArgs.newGeoSearchArgs().sort(Sort.Direction.ASC).limit(100));
+        return locations;
     }
 
     public CourierRedisState getLocation(UUID courierId) {
@@ -114,6 +85,7 @@ public class CourierRedisStore {
 
     /**
      * clean courier location and last seen before thresold
+     *
      * @param threshold
      * @return
      */
