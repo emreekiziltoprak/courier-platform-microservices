@@ -3,17 +3,24 @@ package com.emrekiziltoprak.courier.courierservice.controller;
 import com.emrekiziltoprak.courier.contract.geo.Location;
 import com.emrekiziltoprak.courier.courierservice.model.AddCourierRequest;
 import com.emrekiziltoprak.courier.courierservice.model.AddCourierResponse;
+import com.emrekiziltoprak.courier.courierservice.model.CourierDetailResponse;
 import com.emrekiziltoprak.courier.courierservice.model.CourierResponse;
 import com.emrekiziltoprak.courier.courierservice.model.GoOnlineRequest;
 import com.emrekiziltoprak.courier.courierservice.model.LocationUpdateRequest;
+import com.emrekiziltoprak.courier.courierservice.model.NearbyCourier;
 import com.emrekiziltoprak.courier.courierservice.service.CourierService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -34,6 +41,21 @@ public class CourierController {
             @RequestParam(defaultValue = "10") int limit
     ) {
         return ResponseEntity.ok(courierService.getCouriers(page, limit));
+    }
+
+    @GetMapping("/nearby")
+    public ResponseEntity<List<NearbyCourier>> findNearby(
+            @RequestParam double lat,
+            @RequestParam double lon,
+            @RequestParam(defaultValue = "3") @Positive @DecimalMax("50") double radiusKm,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit
+    ) {
+        return ResponseEntity.ok(courierService.findNearby(new Location(lat, lon), radiusKm, limit));
+    }
+
+    @GetMapping("/{courierId}")
+    public ResponseEntity<CourierDetailResponse> getCourier(@PathVariable UUID courierId) {
+        return ResponseEntity.ok(courierService.getCourier(courierId));
     }
 
     @PostMapping("/{courierId}/online")
