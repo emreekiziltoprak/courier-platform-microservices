@@ -22,8 +22,11 @@
     import org.springframework.data.domain.Page;
     import org.springframework.data.domain.PageRequest;
     import org.springframework.data.domain.Pageable;
+    import org.springframework.data.geo.GeoResults;
+    import org.springframework.data.redis.connection.RedisGeoCommands;
     import org.springframework.stereotype.Service;
 
+    import java.time.Duration;
     import java.time.Instant;
     import java.util.List;
     import java.util.Objects;
@@ -35,6 +38,8 @@
     @RequiredArgsConstructor
     @Service
     public class CourierService {
+
+        private static final Duration ONLINE_WINDOW = Duration.ofMinutes(2);
 
         private final OutboxWriter writer;
         private final CourierRepository repository;
@@ -91,7 +96,20 @@
 
         public List<NearbyCourier> findNearby(Location center, double radiusKm, int limit) {
             Objects.requireNonNull(center, "center cant be null");
-            return locationStore.findNearbyAvailable(center, radiusKm, limit);
+            GeoResults<RedisGeoCommands.GeoLocation<String>> results =
+                    locationStore.findNextAvailable(center.longitude(), center.latitude(), radiusKm);
+
+            if (results == null) {
+                return List.of();
+            }
+
+            return results.getContent().stream()
+                    .map(result -> UUID.fromString(result.getContent().getName()))
+                    .map(locationStore::getLocation)
+                    .filter(Objects::nonNull)
+                    .map(state -> new NearbyCourier(state.courierId(), state.lat(), state.lon(), state.updatedAt()))
+                    .limit(limit)
+                    .toList();
         }
 
         public CourierDetailResponse getCourier(UUID courierId) {
@@ -99,12 +117,13 @@
             Courier courier = repository.findById(courierId)
                     .orElseThrow(() -> new CourierNotFoundException(courierId));
 
-            Optional<Instant> lastSeen = locationStore.findLastSeen(courierId);
-            CourierRedisState live = lastSeen.isPresent() ? locationStore.getLocation(courierId) : null;
-            Location location = live != null ? new Location(live.lat(), live.lon()) : courier.getLocation();
+            CourierRedisState live = locationStore.getLocation(courierId);
+            if (live == null) {
+                return mapper.toDetailResponse(courier, courier.getLocation(), courier.getLocationUpdatedAt(), false);
+            }
 
-            return mapper.toDetailResponse(courier, location,
-                    lastSeen.orElse(courier.getLocationUpdatedAt()), lastSeen.isPresent());
+            boolean online = live.updatedAt().isAfter(Instant.now().minus(ONLINE_WINDOW));
+            return mapper.toDetailResponse(courier, new Location(live.lat(), live.lon()), live.updatedAt(), online);
         }
 
         @Transactional
