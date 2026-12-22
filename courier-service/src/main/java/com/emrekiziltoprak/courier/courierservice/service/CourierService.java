@@ -11,6 +11,7 @@
     import com.emrekiziltoprak.courier.courierservice.exception.StaleCourierTransitionException;
     import com.emrekiziltoprak.courier.courierservice.mapper.CourierMapper;
     import com.emrekiziltoprak.courier.courierservice.model.*;
+    import com.emrekiziltoprak.courier.courierservice.redis.CourierRedisState;
     import com.emrekiziltoprak.courier.courierservice.redis.CourierRedisStore;
     import com.emrekiziltoprak.courier.courierservice.repository.CourierRepository;
     import com.emrekiziltoprak.courier.domain.TransitionResult;
@@ -24,6 +25,7 @@
     import org.springframework.stereotype.Service;
 
     import java.time.Instant;
+    import java.util.List;
     import java.util.Objects;
     import java.util.Optional;
     import java.util.UUID;
@@ -85,6 +87,24 @@
 
             Page<Courier> courierPage = repository.findAll(pageable);
             return courierPage.map(mapper::toCourierResponse);
+        }
+
+        public List<NearbyCourier> findNearby(Location center, double radiusKm, int limit) {
+            Objects.requireNonNull(center, "center cant be null");
+            return locationStore.findNearbyAvailable(center, radiusKm, limit);
+        }
+
+        public CourierDetailResponse getCourier(UUID courierId) {
+            Objects.requireNonNull(courierId, "courierId cant be null");
+            Courier courier = repository.findById(courierId)
+                    .orElseThrow(() -> new CourierNotFoundException(courierId));
+
+            Optional<Instant> lastSeen = locationStore.findLastSeen(courierId);
+            CourierRedisState live = lastSeen.isPresent() ? locationStore.getLocation(courierId) : null;
+            Location location = live != null ? new Location(live.lat(), live.lon()) : courier.getLocation();
+
+            return mapper.toDetailResponse(courier, location,
+                    lastSeen.orElse(courier.getLocationUpdatedAt()), lastSeen.isPresent());
         }
 
         @Transactional
