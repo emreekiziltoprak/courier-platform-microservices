@@ -1,9 +1,6 @@
 package com.emrekiziltoprak.courier.contract;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 //event store
 public final class MessageTypeRegistry {
@@ -19,7 +16,7 @@ public final class MessageTypeRegistry {
                 throw new IllegalArgumentException(_class.getName() + "has no @MessageType");
             }
 
-            if (annotation.name()!= null && (types.putIfAbsent(annotation.name(), _class) != null)) {
+            if (annotation.name() != null && (types.putIfAbsent(annotation.name(), _class) != null)) {
                 throw new IllegalStateException("value already exists!");
             }
         }
@@ -31,11 +28,16 @@ public final class MessageTypeRegistry {
         Objects.requireNonNull(eventName, "eventName cant be null");
         Class<? extends Message> event = types.get(eventName);
 
-        if(event!=null) {
+        if (event != null) {
             return event;
-        }
-        else  {
+        } else {
             throw new IllegalArgumentException("event cant be found: " + eventName);
         }
+    }
+
+    public Optional<Class<? extends Message>> find(String eventName) {
+        Objects.requireNonNull(eventName, "eventName cant be null");
+        Class<? extends Message> event = types.get(eventName);
+        return Optional.ofNullable(event);
     }
 }
