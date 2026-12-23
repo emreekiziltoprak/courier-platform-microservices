@@ -17,6 +17,10 @@ import com.emrekiziltoprak.courier.domain.TransitionResult;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -112,6 +116,12 @@ public class DeliveryService {
                 default -> throw new IllegalStateException("Unexpected value: " + result);
             }
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Page<DeliveryResponse> getDeliveries(int page, int limit) {
+        Pageable pageable = PageRequest.of(page - 1, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return repository.findAll(pageable).map(mapper::toResponse);
     }
 
     @Transactional(readOnly = true)
