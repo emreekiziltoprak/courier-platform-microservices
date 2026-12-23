@@ -15,6 +15,8 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.Optional;
+
 @Component
 @RequiredArgsConstructor
 public class CourierCommandConsumer {
@@ -41,14 +43,17 @@ public class CourierCommandConsumer {
     @KafkaListener(topics = Topics.DELIVERY_EVENTS)
     public void consumeDeliveryEvents(ConsumerRecord<String,String> record){
 
-        Envelope<Message> envelope = envelopeReader.read(record.value());
+        Optional<Envelope<Message>> envelope = envelopeReader.readIfPresent(record.value());
 
-        switch (envelope.payload()) {
+
+        if(envelope.isEmpty()) return;
+
+        switch (envelope.get().payload()) {
             case Delivered command -> {
                 //TODO:: assign courier to order and throw event CourierAssigned to order-service
                 courierService.releaseCourier(command);
             }
-            default -> throw new IllegalStateException("Unexpected value: " + envelope.payload());
+            default -> throw new IllegalStateException("Unexpected value: " + envelope.get().payload());
         }
     }
 
