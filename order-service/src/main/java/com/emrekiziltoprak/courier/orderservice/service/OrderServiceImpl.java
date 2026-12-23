@@ -16,6 +16,10 @@ import com.emrekiziltoprak.courier.orderservice.repository.OrderRepository;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -57,5 +61,11 @@ public class OrderServiceImpl implements OrderService {
         ReserveStock reserveStock = new ReserveStock(orderMapper.toStockItems(items), order.getId());
         outboxWriter.writeToDB("Order", topicFor(reserveStock), reserveStock);
         return orderMapper.toResponse(orderRepository.save(order));
+    }
+
+    @Override
+    public Page<OrderResponse> getOrders(int page, int limit) {
+        Pageable pageable = PageRequest.of(page - 1, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
+        return orderRepository.findAll(pageable).map(orderMapper::toResponse);
     }
 }
