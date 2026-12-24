@@ -2,7 +2,9 @@
 
     import
             com.emrekiziltoprak.courier.contract.command.courier.AssignCourier;
+    import com.emrekiziltoprak.courier.contract.command.courier.ReleaseCourier;
     import com.emrekiziltoprak.courier.contract.event.CourierAssigned;
+    import com.emrekiziltoprak.courier.contract.event.CourierReleased;
     import com.emrekiziltoprak.courier.contract.event.Delivered;
     import com.emrekiziltoprak.courier.contract.geo.Location;
     import com.emrekiziltoprak.courier.courierservice.exception.CourierAlreadyAssignedError;
@@ -124,6 +126,16 @@
 
             boolean online = live.updatedAt().isAfter(Instant.now().minus(ONLINE_WINDOW));
             return mapper.toDetailResponse(courier, new Location(live.lat(), live.lon()), live.updatedAt(), online);
+        }
+
+        @Transactional
+        public void releaseCourier(ReleaseCourier command) {
+            Objects.requireNonNull(command, "command cant be null");
+            Optional<Courier> courier = repository.findByOrderId(command.orderId());
+            courier.ifPresent(assigned -> assigned.release(command.orderId()));
+
+            UUID courierId = courier.map(Courier::getId).orElse(null);
+            writer.writeToDB("Courier", COURIER_EVENTS, new CourierReleased(command.orderId(), courierId));
         }
 
         @Transactional

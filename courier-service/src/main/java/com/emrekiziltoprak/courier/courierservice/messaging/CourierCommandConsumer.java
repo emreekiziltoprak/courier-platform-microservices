@@ -6,6 +6,7 @@ import com.emrekiziltoprak.courier.contract.Message;
 import com.emrekiziltoprak.courier.contract.MessageTypeRegistry;
 import com.emrekiziltoprak.courier.contract.Topics;
 import com.emrekiziltoprak.courier.contract.command.courier.AssignCourier;
+import com.emrekiziltoprak.courier.contract.command.courier.ReleaseCourier;
 import com.emrekiziltoprak.courier.contract.event.Delivered;
 import com.emrekiziltoprak.courier.courierservice.service.CourierService;
 import com.emrekiziltoprak.courier.outbox.EnvelopeReader;
@@ -36,6 +37,7 @@ public class CourierCommandConsumer {
                 //TODO:: assign courier to order and throw event CourierAssigned to order-service
                 courierService.assign(command);
             }
+            case ReleaseCourier command -> courierService.releaseCourier(command);
             default -> throw new IllegalStateException("Unexpected value: " + envelope.payload());
         }
     }

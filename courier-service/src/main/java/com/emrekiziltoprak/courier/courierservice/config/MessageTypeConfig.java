@@ -3,6 +3,7 @@ package com.emrekiziltoprak.courier.courierservice.config;
 import com.emrekiziltoprak.courier.contract.Message;
 import com.emrekiziltoprak.courier.contract.MessageTypeRegistry;
 import com.emrekiziltoprak.courier.contract.command.courier.AssignCourier;
+import com.emrekiziltoprak.courier.contract.command.courier.ReleaseCourier;
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CancelPayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CapturePayment;
@@ -19,6 +20,7 @@ public class MessageTypeConfig {
     public MessageTypeRegistry messageTypeRegistry() {
         List<Class<? extends Message>> messageClasses = List.of(
                 AssignCourier.class,
+                ReleaseCourier.class,
                 Delivered.class
         );
 
