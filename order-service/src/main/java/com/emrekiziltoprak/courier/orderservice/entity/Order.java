@@ -1,5 +1,6 @@
 package com.emrekiziltoprak.courier.orderservice.entity;
 
+import com.emrekiziltoprak.courier.contract.event.stock.StockReleased;
 import com.emrekiziltoprak.courier.domain.TransitionResult;
 import com.emrekiziltoprak.courier.contract.event.order.CancellationReason;
 import com.emrekiziltoprak.courier.contract.geo.Location;
@@ -17,6 +18,7 @@ import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.antlr.v4.runtime.atn.Transition;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -88,6 +90,11 @@ public class Order {
     @ElementCollection
     @CollectionTable(name = "order_item", joinColumns = @JoinColumn(name = "order_id"))
     private List<OrderItem> items = new ArrayList<>();
+    private Instant paymentCapturedAt;
+
+    private boolean stockReleased;
+    private boolean paymentCancelled;
+    private boolean courierReleased;
 
     private Order(UUID customerId, List<OrderItem> items, Amount total, Location pickup, Location dropoff) {
         Objects.requireNonNull(customerId, "customerId cant be null");
@@ -147,6 +154,14 @@ public class Order {
         return new TransitionResult.Applied();
     }
 
+   /* public TransitionResult markOrderCancelled() {
+        if(status != OrderStatus.CANCELLING) {
+            return stale("cannot mark as cancelled except cancelling");
+        }
+        transitionTo(OrderStatus.CANCELLED);
+        return new TransitionResult.Applied();
+    }*/
+
     public TransitionResult assignCourier(UUID courierId) {
         Objects.requireNonNull(courierId, "courierId cant be null");
         if (status == OrderStatus.COURIER_ASSIGNED && courierId.equals(this.courierId)) {
@@ -197,6 +212,8 @@ public class Order {
         return new Location(dropoffLat, dropoffLon);
     }
 
+
+
     public TransitionResult assignDelivery(UUID deliveryId) {
         Objects.requireNonNull(deliveryId, "deliveryId cant be null");
         if (this.deliveryId != null && this.deliveryId.equals(deliveryId)) {
@@ -213,8 +230,6 @@ public class Order {
 
     public TransitionResult markPickedUp() {
 
-
-
         if (!this.status.equals(OrderStatus.DELIVERY_ASSIGNED)) {
             return new TransitionResult.Stale("cannot capture payment except delivery assigned status");
         }
@@ -223,11 +238,65 @@ public class Order {
         return new TransitionResult.Applied();
     }
 
+    public TransitionResult markStockReleased() {
+
+        if(this.stockReleased) {
+            return new TransitionResult.Idempotent();
+        }
+        else if(this.status != OrderStatus.CANCELLING){
+            return stale("stock released");
+        }
+        this.stockReleased = true;
+        return new TransitionResult.Applied();
+    }
+    public TransitionResult markPaymentCancelled() {
+        if(this.paymentCancelled) {
+            return new TransitionResult.Idempotent();
+        }
+        else if(this.status != OrderStatus.CANCELLING){
+            return stale("payment cancelled");
+        }
+        this.paymentCancelled = true;
+        return new TransitionResult.Applied();
+    }
+
+    public TransitionResult markCourierReleased() {
+        if(this.courierReleased) {
+            return new TransitionResult.Idempotent();
+        }
+        else if(this.status != OrderStatus.CANCELLING){
+            return stale("courier released");
+        }
+        this.courierReleased = true;
+        return new TransitionResult.Applied();
+    }
+
+    public TransitionResult markPaymentCaptured(Instant now) {
+        Objects.requireNonNull(now, "now cant be null");
+        if (paymentCapturedAt != null) {
+            return new TransitionResult.Idempotent();
+        }
+        if (status != OrderStatus.PICKED_UP && status != OrderStatus.COMPLETED) {
+            return stale("payment captured");
+        }
+        this.paymentCapturedAt = now;
+        this.updatedAt = now;
+        return new TransitionResult.Applied();
+    }
+    
+    public void cancelIfAllReleased() {
+        if (stockReleased && paymentCancelled && courierReleased) {
+            transitionTo(OrderStatus.CANCELLED);
+        }
+    }
+
     public TransitionResult markCompleted(Instant deliveredAt) {
         if(this.status != OrderStatus.PICKED_UP) {
-            stale("cannot complete order except picked up status");
+            return stale("cannot complete order except picked up status");
         }
         this.transitionTo(OrderStatus.COMPLETED);
         return new TransitionResult.Applied();
     }
+
+
 }

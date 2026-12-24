@@ -57,6 +57,14 @@ public class OrderSagaService {
         apply(orderId, order -> order.markPaymentAuthorized(Instant.now().plus(courierWait)), order -> outboxWriter.writeToDB("Courier", Topics.COURIER_COMMANDS, new AssignCourier(order.getId(), order.getPickup(), order.getDropoff())));
     }
 
+
+    @Transactional
+    public void onPaymentCaptured(UUID orderId) {
+        apply(orderId, order -> order.markPaymentCaptured(Instant.now()), order -> {
+                }
+        );
+    }
+
     @Transactional
     public void onCourierAssigned(UUID orderId, UUID courierId) {
         apply(orderId, order -> order.assignCourier(courierId), order -> {
@@ -96,6 +104,25 @@ public class OrderSagaService {
         apply(event.orderId(), order -> order.markPickedUp(), order -> {
             CapturePayment capturePayment = new CapturePayment(event.orderId(), order.getTotal());
             outboxWriter.writeToDB("Payment", Topics.PAYMENT_COMMANDS, capturePayment);
+        });
+    }
+
+    @Transactional
+    public void onStockRelease(UUID uuid) {
+        apply(uuid, Order::markStockReleased, order -> {
+            order.cancelIfAllReleased();
+        });
+    }
+    @Transactional
+    public void onPaymentCancel(UUID uuid) {
+        apply(uuid, Order::markPaymentCancelled, order -> {
+            order.cancelIfAllReleased();
+        });
+    }
+    @Transactional
+    public void onReleaseCourier(UUID uuid) {
+        apply(uuid, Order::markCourierReleased, order -> {
+            order.cancelIfAllReleased();
         });
     }
 
