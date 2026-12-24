@@ -4,10 +4,14 @@ import com.emrekiziltoprak.courier.contract.Envelope;
 import com.emrekiziltoprak.courier.contract.Message;
 import com.emrekiziltoprak.courier.contract.Topics;
 import com.emrekiziltoprak.courier.contract.event.CourierAssigned;
+import com.emrekiziltoprak.courier.contract.event.CourierReleased;
 import com.emrekiziltoprak.courier.contract.event.Delivered;
 import com.emrekiziltoprak.courier.contract.event.PickedUp;
 import com.emrekiziltoprak.courier.contract.event.delivery.DeliveryAssigned;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorized;
+import com.emrekiziltoprak.courier.contract.event.payment.PaymentCancelled;
+import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptured;
+import com.emrekiziltoprak.courier.contract.event.stock.StockReleased;
 import com.emrekiziltoprak.courier.contract.event.stock.StockReserved;
 import com.emrekiziltoprak.courier.orderservice.service.OrderSagaService;
 import com.emrekiziltoprak.courier.outbox.EnvelopeReader;
@@ -47,6 +51,7 @@ public class OrderCommandConsumer {
 
         switch (envelope.payload()) {
             case StockReserved event -> saga.onStockReserved(event.orderId());
+            case StockReleased event -> saga.onStockRelease(event.orderId());
             default -> throw new IllegalArgumentException("unsupported message type:" + envelope.headers().type());
         }
     }
@@ -57,7 +62,9 @@ public class OrderCommandConsumer {
 
         switch (envelope.payload()) {
             case PaymentAuthorized event -> saga.onPaymentAuthorized(event.orderId());
-            default -> throw new IllegalArgumentException("unsupported message type:" + envelope.headers().type());
+            case PaymentCaptured event -> saga.onPaymentCaptured(event.orderId());
+            case PaymentCancelled event -> saga.onPaymentCancel(event.orderId());
+            default -> throw new IllegalStateException("Unexpected value: " + envelope.payload());
         }
     }
 
@@ -67,7 +74,10 @@ public class OrderCommandConsumer {
 
         switch (envelope.payload()) {
             case CourierAssigned event -> saga.onCourierAssigned(event.orderId(), event.courierId());
+            case CourierReleased event -> saga.onReleaseCourier(event.orderId());
             default -> throw new IllegalArgumentException("unsupported message type:" + envelope.headers().type());
+    //todo releasestock, cancelpayment, releasecourier
         }
     }
+
 }

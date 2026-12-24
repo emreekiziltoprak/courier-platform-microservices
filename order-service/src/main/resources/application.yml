@@ -9,6 +9,7 @@ spring:
     password: courier_secret
   flyway:
     locations: classpath:db/migration,classpath:db/outbox
+    out-of-order: true
   jpa:
     hibernate:
       ddl-auto: validate
