@@ -2,23 +2,31 @@ package com.emrekiziltoprak.courier.payment.service;
 
 import com.emrekiziltoprak.courier.contract.Topics;
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
+import com.emrekiziltoprak.courier.contract.command.payment.CancelPayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CapturePayment;
 import com.emrekiziltoprak.courier.contract.event.Event;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorizationFailed;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorized;
+import com.emrekiziltoprak.courier.contract.event.payment.PaymentCancelRejected;
+import com.emrekiziltoprak.courier.contract.event.payment.PaymentCancelled;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptureFailed;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptured;
+import com.emrekiziltoprak.courier.domain.TransitionResult;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
 import com.emrekiziltoprak.courier.payment.bank.BankGateway;
 import com.emrekiziltoprak.courier.payment.bank.BankGatewayResult;
 import com.emrekiziltoprak.courier.payment.entity.Payment;
+import com.emrekiziltoprak.courier.payment.entity.PaymentStatus;
 import com.emrekiziltoprak.courier.payment.repository.PaymentRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Objects;
 import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentServiceImpl implements PaymentService {
@@ -110,5 +118,36 @@ public class PaymentServiceImpl implements PaymentService {
                 default -> throw new IllegalStateException("Unexpected value: " + result);
             };
         }
+    }
+
+    @Override
+    @Transactional
+    public Event cancelPayment(CancelPayment cmd) {
+        Objects.requireNonNull(cmd, "cmd cant be null");
+        Event event = repository.findByOrderId(cmd.orderId())
+                .map(this::cancel)
+                .orElseGet(() -> new PaymentCancelled(cmd.orderId()));
+        outboxWriter.writeToDB("Payment", Topics.PAYMENT_EVENTS, event);
+        return event;
+    }
+
+    private Event cancel(Payment payment) {
+        if (payment.getStatus() == PaymentStatus.AUTHORIZATION_FAILED) {
+            return new PaymentCancelled(payment.getOrderId());
+        }
+        return switch (payment.markAsCancelled()) {
+            case TransitionResult.Applied applied -> {
+                bankGateway.cancel(payment.getAuthorizationRef());
+                yield new PaymentCancelled(payment.getOrderId());
+            }
+            case TransitionResult.Idempotent idempotent -> new PaymentCancelled(payment.getOrderId());
+            case TransitionResult.Stale stale -> rejectCancel(payment, stale.reason());
+            case TransitionResult.Conflict conflict -> rejectCancel(payment, String.join(", ", conflict.details()));
+        };
+    }
+
+    private Event rejectCancel(Payment payment, String reason) {
+        log.warn("Payment of order {} cant be cancelled: {}", payment.getOrderId(), reason);
+        return new PaymentCancelRejected(payment.getOrderId());
     }
 }
