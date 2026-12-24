@@ -1,10 +1,13 @@
 package com.emrekiziltoprak.courier.payment.service;
 
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
+import com.emrekiziltoprak.courier.contract.command.payment.CancelPayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CapturePayment;
 import com.emrekiziltoprak.courier.contract.event.Event;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorizationFailed;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentAuthorized;
+import com.emrekiziltoprak.courier.contract.event.payment.PaymentCancelRejected;
+import com.emrekiziltoprak.courier.contract.event.payment.PaymentCancelled;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptureFailed;
 import com.emrekiziltoprak.courier.contract.event.payment.PaymentCaptured;
 import com.emrekiziltoprak.courier.contract.payment.Amount;
@@ -154,6 +157,65 @@ class PaymentServiceImplTest {
         assertThat(captor.getValue().getStatus()).isEqualTo(PaymentStatus.CAPTURE_FAILED);
         assertThat(result).isInstanceOf(PaymentCaptureFailed.class);
 
+    }
+
+    @Test
+    void shouldReleaseTheBlockAndReturnPaymentCancelledWhenPaymentIsAuthorized() {
+        Payment payment = authorizedPayment();
+        when(paymentRepository.findByOrderId(orderId)).thenReturn(Optional.of(payment));
+
+        Event result = paymentService.cancelPayment(new CancelPayment(orderId));
+
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CANCELLED);
+        assertThat(result).isEqualTo(new PaymentCancelled(orderId));
+        verify(gateway).cancel(authRef);
+        verify(outboxWriter).writeToDB(any(), any(), eq(result));
+    }
+
+    @Test
+    void shouldNotCallTheBankAgainWhenPaymentIsAlreadyCancelled() {
+        Payment payment = authorizedPayment();
+        payment.markAsCancelled();
+        when(paymentRepository.findByOrderId(orderId)).thenReturn(Optional.of(payment));
+
+        Event result = paymentService.cancelPayment(new CancelPayment(orderId));
+
+        assertThat(result).isEqualTo(new PaymentCancelled(orderId));
+        verify(gateway, never()).cancel(any());
+        verify(outboxWriter).writeToDB(any(), any(), eq(result));
+    }
+
+    @Test
+    void shouldReturnPaymentCancelledWhenThereIsNoBlockToRelease() {
+        Payment declined = Payment.initiate(orderId, customerId, totalAmount.totalAmount(), totalAmount.currency());
+        declined.markAsAuthorizationFailed("INSUFFICIENT_FUNDS");
+        when(paymentRepository.findByOrderId(orderId)).thenReturn(Optional.empty(), Optional.of(declined));
+
+        assertThat(paymentService.cancelPayment(new CancelPayment(orderId))).isEqualTo(new PaymentCancelled(orderId));
+        assertThat(paymentService.cancelPayment(new CancelPayment(orderId))).isEqualTo(new PaymentCancelled(orderId));
+
+        assertThat(declined.getStatus()).isEqualTo(PaymentStatus.AUTHORIZATION_FAILED);
+        verify(gateway, never()).cancel(any());
+    }
+
+    @Test
+    void shouldReturnPaymentCancelRejectedWhenPaymentIsCaptured() {
+        Payment payment = authorizedPayment();
+        payment.markAsCaptured(totalAmount.totalAmount());
+        when(paymentRepository.findByOrderId(orderId)).thenReturn(Optional.of(payment));
+
+        Event result = paymentService.cancelPayment(new CancelPayment(orderId));
+
+        assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CAPTURED);
+        assertThat(result).isEqualTo(new PaymentCancelRejected(orderId));
+        verify(gateway, never()).cancel(any());
+        verify(outboxWriter).writeToDB(any(), any(), eq(result));
+    }
+
+    private Payment authorizedPayment() {
+        Payment payment = Payment.initiate(orderId, customerId, totalAmount.totalAmount(), totalAmount.currency());
+        payment.markAsAuthorized(authRef);
+        return payment;
     }
 
 }

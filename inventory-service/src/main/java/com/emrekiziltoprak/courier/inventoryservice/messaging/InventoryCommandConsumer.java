@@ -1,6 +1,7 @@
 package com.emrekiziltoprak.courier.inventoryservice.messaging;
 
 import com.emrekiziltoprak.courier.contract.*;
+import com.emrekiziltoprak.courier.contract.command.inventory.ReleaseStock;
 import com.emrekiziltoprak.courier.contract.command.inventory.ReserveStock;
 import com.emrekiziltoprak.courier.inventoryservice.service.InventoryService;
 import com.emrekiziltoprak.courier.outbox.EnvelopeReader;
@@ -25,6 +26,7 @@ public class InventoryCommandConsumer {
             case ReserveStock command -> {
                  inventoryService.reserveStock(command);
             }
+            case ReleaseStock command -> inventoryService.releaseStock(command);
             default -> throw new IllegalArgumentException("unsupported message type:" + envelope.headers().type());
         }
     }

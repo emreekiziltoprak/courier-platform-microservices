@@ -2,6 +2,7 @@ package com.emrekiziltoprak.courier.inventoryservice.config;
 
 import com.emrekiziltoprak.courier.contract.Message;
 import com.emrekiziltoprak.courier.contract.MessageTypeRegistry;
+import com.emrekiziltoprak.courier.contract.command.inventory.ReleaseStock;
 import com.emrekiziltoprak.courier.contract.command.inventory.ReserveStock;
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CancelPayment;
@@ -17,7 +18,8 @@ public class MessageTypeConfig {
     @Bean
     public MessageTypeRegistry messageTypeRegistry() {
         List<Class<? extends Message>> messageClasses = List.of(
-                ReserveStock.class
+                ReserveStock.class,
+                ReleaseStock.class
         );
 
         return new MessageTypeRegistry(messageClasses);

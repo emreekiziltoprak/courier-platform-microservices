@@ -1,10 +1,13 @@
 package com.emrekiziltoprak.courier.inventoryservice.service;
 
 import com.emrekiziltoprak.courier.contract.Topics;
+import com.emrekiziltoprak.courier.contract.command.inventory.ReleaseStock;
 import com.emrekiziltoprak.courier.contract.command.inventory.ReserveStock;
 import com.emrekiziltoprak.courier.contract.event.stock.OutOfStock;
+import com.emrekiziltoprak.courier.contract.event.stock.StockReleased;
 import com.emrekiziltoprak.courier.contract.event.stock.StockReserved;
 import com.emrekiziltoprak.courier.contract.inventory.StockItem;
+import com.emrekiziltoprak.courier.inventoryservice.entity.ReservationStatus;
 import com.emrekiziltoprak.courier.inventoryservice.entity.Stock;
 import com.emrekiziltoprak.courier.inventoryservice.entity.StockReservation;
 import com.emrekiziltoprak.courier.inventoryservice.mapper.InventoryMapper;
@@ -75,6 +78,23 @@ public class InventoryService {
 
         }
         outboxWriter.writeToDB("StockReservation", Topics.INVENTORY_EVENTS, new StockReserved(orderId));
+    }
+
+    @Transactional
+    public void releaseStock(ReleaseStock command) {
+        Objects.requireNonNull(command, "command cant be null");
+        List<StockReservation> reservations = stockReservationRepository
+                .findByIdOrderIdAndStatusOrderByIdProductId(command.orderId(), ReservationStatus.RESERVED);
+
+        for (StockReservation reservation : reservations) {
+            UUID productId = reservation.getId().getProductId();
+            Stock stock = repository.findForUpdateByProductId(productId)
+                    .orElseThrow(() -> new IllegalStateException("Stock not found for product " + productId));
+            stock.release(reservation.getQuantity());
+            reservation.markReleased();
+        }
+
+        outboxWriter.writeToDB("StockReservation", Topics.INVENTORY_EVENTS, new StockReleased(command.orderId()));
     }
 
     public AddStockResponse addStock(AddStockRequest request) {

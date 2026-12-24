@@ -4,6 +4,7 @@ import com.emrekiziltoprak.courier.contract.Envelope;
 import com.emrekiziltoprak.courier.contract.Message;
 import com.emrekiziltoprak.courier.contract.Topics;
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
+import com.emrekiziltoprak.courier.contract.command.payment.CancelPayment;
 import com.emrekiziltoprak.courier.contract.command.payment.CapturePayment;
 import com.emrekiziltoprak.courier.outbox.EnvelopeReader;
 import com.emrekiziltoprak.courier.payment.service.PaymentService;
@@ -30,6 +31,7 @@ public class PaymentCommandConsumer {
 
             }
             case CapturePayment command -> paymentService.capturePayment(command);
+            case CancelPayment command -> paymentService.cancelPayment(command);
                 default -> throw new IllegalArgumentException("unsupported message type:" + envelope.headers().type());
         }
     }
