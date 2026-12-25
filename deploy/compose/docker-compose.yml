@@ -86,8 +86,10 @@ services:
     image: swaggerapi/swagger-ui
     ports: ["8089:8080"]
     environment:
-        URLS: '[{"url":"http://localhost:8081/v3/api-docs","name":"order"},
-        {"url":"http://localhost:8085/v3/api-docs","name":"inventory"}]'
+      URLS: '[{"url":"http://localhost:8081/v3/api-docs","name":"order"},
+    {"url":"http://localhost:8083/v3/api-docs","name":"courier"},
+    {"url":"http://localhost:8084/v3/api-docs","name":"delivery"},
+    {"url":"http://localhost:8085/v3/api-docs","name":"inventory"}]'
 
 volumes:
   kafka_data:
