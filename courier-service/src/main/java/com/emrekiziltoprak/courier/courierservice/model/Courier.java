@@ -160,10 +160,7 @@ public class Courier {
         if (status == CourierStatus.OFFLINE) {
             return new TransitionResult.Conflict(List.of("courier is offline"));
         }
-        if (!hasFreshLocation(now)) {
-            return new TransitionResult.Conflict(List.of(
-                    "courier location is stale, last update at " + locationUpdatedAt));
-        }
+
         this.orderId = orderId;
 
         transitionTo(CourierStatus.BUSY);
@@ -184,10 +181,7 @@ public class Courier {
         return new TransitionResult.Applied();
     }
 
-    public boolean hasFreshLocation(Instant now) {
-        Objects.requireNonNull(now, "now cant be null");
-        return !locationUpdatedAt.plus(LOCATION_FRESHNESS).isBefore(now);
-    }
+
 
     public Location getLocation() {
         return new Location(currentLat, currentLon);
