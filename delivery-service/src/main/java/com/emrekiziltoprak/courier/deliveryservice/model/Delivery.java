@@ -108,6 +108,7 @@ public class Delivery {
         }
         this.status = DeliveryStatus.DELIVERED;
         this.updatedAt = now;
+        this.deliveredAt = now;
         return new TransitionResult.Applied();
     }
 
