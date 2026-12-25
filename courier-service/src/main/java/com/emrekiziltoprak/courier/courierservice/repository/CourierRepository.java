@@ -9,7 +9,6 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.QueryHints;
 
-import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,12 +18,10 @@ public interface CourierRepository extends JpaRepository<Courier, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))
     @Query("""
-        SELECT c FROM Courier c
-        WHERE c.status = :status AND c.locationUpdatedAt > :minUpdatedAt
-        ORDER BY c.locationUpdatedAt DESC
-        LIMIT 1
-        """)
-    Optional<Courier> findNextAvailable(CourierStatus status, Instant minUpdatedAt);
+            SELECT c FROM Courier c
+             WHERE c.id = :courierId AND c.status = :status
+            """)
+    Optional<Courier> findRelatedCourier(UUID courierId, CourierStatus status);
 
     //find related courier with orderId to determine if courier is assigned for duplicate command
     Optional<Courier> findByOrderId(UUID orderId);

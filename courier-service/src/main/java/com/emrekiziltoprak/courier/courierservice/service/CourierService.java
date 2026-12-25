@@ -6,6 +6,7 @@ import com.emrekiziltoprak.courier.contract.command.courier.ReleaseCourier;
 import com.emrekiziltoprak.courier.contract.event.CourierAssigned;
 import com.emrekiziltoprak.courier.contract.event.CourierReleased;
 import com.emrekiziltoprak.courier.contract.event.Delivered;
+import com.emrekiziltoprak.courier.contract.event.NoCourierAvailable;
 import com.emrekiziltoprak.courier.contract.geo.Location;
 import com.emrekiziltoprak.courier.courierservice.exception.CourierAlreadyAssignedError;
 import com.emrekiziltoprak.courier.courierservice.exception.CourierConflictException;
@@ -36,30 +37,48 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static com.emrekiziltoprak.courier.contract.Topics.COURIER_EVENTS;
+
 @Slf4j
 @RequiredArgsConstructor
 @Service
 public class CourierService {
 
-    private static final Duration ONLINE_WINDOW = Duration.ofMinutes(2);
 
+    private static final Duration ONLINE_WINDOW = Duration.ofMinutes(2);
+    private static final double MAX_SEARCH_PARAMS = 100;
     private final OutboxWriter writer;
     private final CourierRepository repository;
     private final CourierMapper mapper;
     private final CourierRedisStore locationStore;
+
     @Transactional
     public void assign(AssignCourier command) {
+        Objects.requireNonNull(command, "command cant be null");
         Instant now = Instant.now();
         Optional<Courier> courierControl = repository.findByOrderId(command.orderId());
-        if(courierControl.isPresent()) {
-                throw new CourierAlreadyAssignedError("Courier"+ courierControl.get().getId()+"is already assigned");
-        }
-        else {
-            Optional<Courier> courier = repository.findNextAvailable(CourierStatus.AVAILABLE, Courier.oldestFreshLocation(now));
+        if (courierControl.isPresent()) {
+            throw new CourierAlreadyAssignedError("Courier" + courierControl.get().getId() + "is already assigned");
+        } else {
+            GeoResults<RedisGeoCommands.GeoLocation<String>> nearestCourierLocations =
+                    locationStore.findNextAvailable(command.pickupLocation().longitude(), command.pickupLocation().latitude(), MAX_SEARCH_PARAMS);
+
+            //getname returns member, find the nearest, and active member within 2 minutes.
+            Optional<Courier> courier = nearestCourierLocations.getContent()
+                    .stream()
+                    .map(l -> UUID.fromString(l.getContent().getName()))
+                    .map(item -> repository.findRelatedCourier(item, CourierStatus.AVAILABLE))
+                    .filter(Optional::isPresent)
+                    .map(Optional::get)
+                    .findFirst();
+
+
             //TODO:: assign this courier to order in cmd
-            if(courier.isPresent()){
+            if (courier.isPresent()) {
                 courier.get().assignTo(command.orderId(), now);
-                writer.writeToDB("Courier",COURIER_EVENTS, new CourierAssigned(command.orderId(), courier.get().getId(), command.pickupLocation()));
+                writer.writeToDB("Courier", COURIER_EVENTS, new CourierAssigned(command.orderId(), courier.get().getId(), command.pickupLocation()));
+            } else {
+                writer.writeToDB("Courier", COURIER_EVENTS,
+                        new NoCourierAvailable(command.orderId(), "Courier not found in pickuplocation" + command.pickupLocation().toString()));
             }
         }
     }
@@ -84,6 +103,7 @@ public class CourierService {
     }
 
     public AddCourierResponse addCourier(AddCourierRequest addCourierRequest) {
+        Objects.requireNonNull(addCourierRequest, "addCourierRequest cant be null");
         Courier courier = mapper.toCourier(addCourierRequest);
         return mapper.toResponse(repository.save(courier));
     }
@@ -140,12 +160,12 @@ public class CourierService {
 
     @Transactional
     public void releaseCourier(Delivered command) {
+        Objects.requireNonNull(command, "command cant be null");
         Optional<Courier> courier = repository.findById(command.courierId());
 
-        if(courier.isEmpty()) {
+        if (courier.isEmpty()) {
             throw new CourierNotFoundException(command.courierId());
-        }
-        else {
+        } else {
             TransitionResult result = courier.get().release(command.orderId());
 
             switch (result) {
@@ -159,6 +179,7 @@ public class CourierService {
                     throw new CourierConflictException(conflict.details());
                 }
                 case TransitionResult.Applied applied -> {
+                    log.debug("courier released");
                     return;
                 }
             }

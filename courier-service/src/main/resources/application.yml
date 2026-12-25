@@ -38,6 +38,10 @@ courier:
     count: 3
     interval-ms: 3000
 
+logging:
+  level:
+    com.emrekiziltoprak.courier: DEBUG
+
 cors:
   allowed-origins: http://localhost:8089
 
