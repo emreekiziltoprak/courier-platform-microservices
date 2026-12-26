@@ -32,6 +32,8 @@
         <module>libs/outbox</module>
         <module>order-service</module>
         <module>libs/observability</module>
+        <module>courier-simulator</module>
+
     </modules>
 
     <dependencies>
