@@ -94,8 +94,6 @@ public class OrderSagaService {
     @Transactional
     public void onDeliver(Delivered event) {
         apply(event.orderId(), order -> order.markCompleted(event.deliveredAt()), order -> {
-            CapturePayment capturePayment = new CapturePayment(event.orderId(), order.getTotal());
-            outboxWriter.writeToDB("Payment", Topics.PAYMENT_COMMANDS, capturePayment);
         });
     }
 
