@@ -22,7 +22,6 @@ public class CourierSimulationService {
     private static final String DEFAULT_BASE_API_URL =
             "http://localhost:8083/api/v1/courier";
     private static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(1);
-    private final CountDownLatch stopLatch;
     private final CourierRegistrationClient client;
     private final MovementStrategy movementStrategy;
     private final LocationPublisher locationPublisher;
@@ -30,7 +29,6 @@ public class CourierSimulationService {
     ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
     public CourierSimulationService(HttpClient http, Duration requestTimeout, SimulationMetrics metrics, CountDownLatch stopLatch) {
-        this.stopLatch = stopLatch;
         this.metrics = new SimulationMetrics();
         this.client = new CourierRegistrationClient(http, DEFAULT_BASE_API_URL, DEFAULT_TIMEOUT);
         this.movementStrategy = new RandomWalkMovement();
@@ -53,7 +51,8 @@ public class CourierSimulationService {
         int delay = Integer.parseInt(args[1]);
         List<CourierState> couriersList = new ArrayList<>(courierNumber);
 
-        try {
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+
 
             //generate couriers
             for (int i = 0; i < courierNumber; i++) {
@@ -70,7 +69,6 @@ public class CourierSimulationService {
             //
             for (CourierState courier : couriersList) {
                 Runnable onFinish = () -> {
-                    stopLatch.countDown();
                     System.out.println("Courier finished!");
                 };
                 //define task to be executed
@@ -79,8 +77,6 @@ public class CourierSimulationService {
                 executor.execute(courierWorker);
 
             }
-            stopLatch.await();
-
         } catch (InterruptedException e) {
             e.printStackTrace();
         } catch (Exception e) {
