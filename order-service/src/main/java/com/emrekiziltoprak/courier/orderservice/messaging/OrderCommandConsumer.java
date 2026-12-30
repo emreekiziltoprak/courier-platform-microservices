@@ -19,17 +19,21 @@ import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
 public class OrderCommandConsumer {
 
     private final EnvelopeReader envelopeReader;
+    private final ProcessedMessages processedMessages;
     private final OrderSagaService saga;
 
     @KafkaListener(topics = Topics.DELIVERY_EVENTS)
+    @Transactional
     public void consumeDeliveryEvents(ConsumerRecord<String, String> record) {
        Envelope<Message> envelope = envelopeReader.read(record.value());
+       if (!processedMessages.markProcessed(envelope.headers().messageId())) return;
 
        switch(envelope.payload()) {
            case DeliveryAssigned event -> {
@@ -46,8 +50,10 @@ public class OrderCommandConsumer {
     }
 
     @KafkaListener(topics = Topics.INVENTORY_EVENTS)
+    @Transactional
     public void consume(ConsumerRecord<String, String> record) {
         Envelope<Message> envelope = envelopeReader.read(record.value());
+        if (!processedMessages.markProcessed(envelope.headers().messageId())) return;
 
         switch (envelope.payload()) {
             case StockReserved event -> saga.onStockReserved(event.orderId());
@@ -57,8 +63,10 @@ public class OrderCommandConsumer {
     }
 
     @KafkaListener(topics = Topics.PAYMENT_EVENTS)
+    @Transactional
     public void consumePaymentEvents(ConsumerRecord<String, String> record) {
         Envelope<Message> envelope = envelopeReader.read(record.value());
+        if (!processedMessages.markProcessed(envelope.headers().messageId())) return;
 
         switch (envelope.payload()) {
             case PaymentAuthorized event -> saga.onPaymentAuthorized(event.orderId());
@@ -69,8 +77,10 @@ public class OrderCommandConsumer {
     }
 
     @KafkaListener(topics = Topics.COURIER_EVENTS)
+    @Transactional
     public void consumeCourierEvents(ConsumerRecord<String, String> record) {
         Envelope<Message> envelope = envelopeReader.read(record.value());
+        if (!processedMessages.markProcessed(envelope.headers().messageId())) return;
 
         switch (envelope.payload()) {
             case CourierAssigned event -> saga.onCourierAssigned(event.orderId(), event.courierId());

@@ -14,6 +14,7 @@ spring:
       port: 6379
   flyway:
     locations: classpath:db/migration,classpath:db/outbox
+    out-of-order: true
   jpa:
     hibernate:
       ddl-auto: validate

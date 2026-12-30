@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -22,13 +23,16 @@ import java.util.Optional;
 public class NotificationEventConsumer {
 
     private final EnvelopeReader envelopeReader;
+    private final ProcessedMessages processedMessages;
     private final NotificationService notificationService;
 
     @KafkaListener(topics = {Topics.COURIER_EVENTS, Topics.DELIVERY_EVENTS, Topics.PAYMENT_EVENTS})
+    @Transactional
     public void consume(ConsumerRecord<String, String> record) {
         Optional<Envelope<Message>> envelope = envelopeReader.readIfPresent(record.value());
 
         if (envelope.isEmpty()) return;
+        if (!processedMessages.markProcessed(envelope.get().headers().messageId())) return;
 
         Message payload = envelope.get().payload();
         NotificationType type = switch (payload) {

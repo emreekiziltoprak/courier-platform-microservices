@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.Optional;
@@ -26,11 +27,14 @@ public class CourierCommandConsumer {
     private final ObjectMapper objectMapper;
     private final CourierService courierService;
     private final EnvelopeReader envelopeReader;
+    private final ProcessedMessages processedMessages;
 
     @KafkaListener(topics = Topics.COURIER_COMMANDS)
+    @Transactional
     public void consume(ConsumerRecord<String,String> record){
 
         Envelope<Message> envelope = envelopeReader.read(record.value());
+        if (!processedMessages.markProcessed(envelope.headers().messageId())) return;
 
         switch (envelope.payload()) {
             case AssignCourier command -> {
@@ -43,12 +47,14 @@ public class CourierCommandConsumer {
     }
 
     @KafkaListener(topics = Topics.DELIVERY_EVENTS)
+    @Transactional
     public void consumeDeliveryEvents(ConsumerRecord<String,String> record){
 
         Optional<Envelope<Message>> envelope = envelopeReader.readIfPresent(record.value());
 
 
         if(envelope.isEmpty()) return;
+        if (!processedMessages.markProcessed(envelope.get().headers().messageId())) return;
 
         switch (envelope.get().payload()) {
             case Delivered command -> {
