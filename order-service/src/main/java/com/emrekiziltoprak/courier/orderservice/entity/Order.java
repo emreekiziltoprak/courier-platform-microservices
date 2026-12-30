@@ -79,7 +79,7 @@ public class Order {
     private CancellationReason cancellationReason;
 
     @Version
-    private long version;
+    private Long version;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
