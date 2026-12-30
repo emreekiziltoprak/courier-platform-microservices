@@ -25,7 +25,3 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             "o.createdAt desc")
     List<Order> findOrderAll(List<UUID> orderIds);
 }
-
-
-//todo:: OrderItem with in
-//todo:: Order ids take
