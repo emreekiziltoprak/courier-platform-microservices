@@ -20,6 +20,11 @@
     <dependencies>
         <dependency>
             <groupId>com.emrekiziltoprak.courier</groupId>
+            <artifactId>messaging</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.emrekiziltoprak.courier</groupId>
             <artifactId>events-contract</artifactId>
             <version>${project.version}</version>
         </dependency>
