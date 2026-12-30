@@ -12,10 +12,10 @@ import com.emrekiziltoprak.courier.orderservice.model.OrderResponse;
 import com.emrekiziltoprak.courier.orderservice.pricing.PriceCalculator;
 import com.emrekiziltoprak.courier.orderservice.repository.OrderRepository;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -60,6 +60,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<OrderResponse> getOrders(int page, int limit) {
         Pageable pageable = PageRequest.of(page - 1, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
 
