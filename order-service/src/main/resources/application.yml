@@ -11,6 +11,7 @@ spring:
     locations: classpath:db/migration,classpath:db/outbox
     out-of-order: true
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: validate
   kafka:

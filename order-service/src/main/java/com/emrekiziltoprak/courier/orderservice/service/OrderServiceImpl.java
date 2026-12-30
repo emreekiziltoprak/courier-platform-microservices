@@ -1,10 +1,8 @@
 package com.emrekiziltoprak.courier.orderservice.service;
 
 import com.emrekiziltoprak.courier.contract.*;
-import com.emrekiziltoprak.courier.contract.command.Command;
 import com.emrekiziltoprak.courier.contract.command.inventory.ReserveStock;
 import com.emrekiziltoprak.courier.contract.command.payment.AuthorizePayment;
-import com.emrekiziltoprak.courier.contract.event.Event;
 import com.emrekiziltoprak.courier.contract.payment.Amount;
 import com.emrekiziltoprak.courier.orderservice.entity.Order;
 import com.emrekiziltoprak.courier.orderservice.entity.OrderItem;
@@ -14,15 +12,13 @@ import com.emrekiziltoprak.courier.orderservice.model.OrderResponse;
 import com.emrekiziltoprak.courier.orderservice.pricing.PriceCalculator;
 import com.emrekiziltoprak.courier.orderservice.repository.OrderRepository;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -64,8 +60,17 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<OrderResponse> getOrders(int page, int limit) {
         Pageable pageable = PageRequest.of(page - 1, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
-        return orderRepository.findAll(pageable).map(orderMapper::toResponse);
+
+        Page<UUID> orderIds = orderRepository.findOrderIds(pageable);
+        List<Order> ordersWithOrderItems = orderRepository.findOrderAll(orderIds.getContent());
+
+
+       List<OrderResponse> resp = ordersWithOrderItems.stream().map(orderMapper::toResponse)
+               .toList();
+
+       return new PageImpl<>(resp, pageable, orderIds.getTotalElements());
     }
 }
