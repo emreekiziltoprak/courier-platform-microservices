@@ -13,6 +13,8 @@ import com.emrekiziltoprak.courier.contract.event.PickedUp;
 import com.emrekiziltoprak.courier.contract.event.delivery.DeliveryAssigned;
 import com.emrekiziltoprak.courier.contract.payment.Amount;
 import com.emrekiziltoprak.courier.orderservice.entity.Order;
+import com.emrekiziltoprak.courier.orderservice.entity.OrderStatus;
+import com.emrekiziltoprak.courier.orderservice.event.OrderStatusChanged;
 import com.emrekiziltoprak.courier.domain.TransitionResult;
 import com.emrekiziltoprak.courier.orderservice.repository.OrderRepository;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
@@ -20,6 +22,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -40,6 +43,7 @@ public class OrderSagaService {
 
     private final OrderRepository orderRepository;
     private final OutboxWriter outboxWriter;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Value("${order.courier-wait:5m}")
     private final Duration courierWait;
@@ -132,8 +136,14 @@ public class OrderSagaService {
             return;
         }
 
+        OrderStatus before = order.getStatus();
         switch (transition.apply(order)) {
-            case TransitionResult.Applied applied -> onApplied.accept(order);
+            case TransitionResult.Applied applied -> {
+                onApplied.accept(order);
+                if (order.getStatus() != before) {
+                    eventPublisher.publishEvent(new OrderStatusChanged(orderId, order.getStatus()));
+                }
+            }
             case TransitionResult.Idempotent idempotent -> log.debug("Order {} already handled", orderId);
             case TransitionResult.Stale stale -> log.info("Order {} ignored: {}", orderId, stale.reason());
             case TransitionResult.Conflict conflict -> log.warn("Order {} conflict: {}", orderId, conflict.details());

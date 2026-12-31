@@ -9,6 +9,7 @@ public final class Topics {
     public static final String COURIER_EVENTS = "courier.events";
     public static final String DELIVERY_COMMANDS = "delivery.commands";
     public static final String DELIVERY_EVENTS = "delivery.events";
+    public static final String ORDER_EVENTS = "order.events";
 
     private Topics() {
 
