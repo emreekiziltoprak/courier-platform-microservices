@@ -150,7 +150,7 @@ Every service with an HTTP API serves an OpenAPI description at `/v3/api-docs`.
 | `libs/events-contract` | The shared language: commands, events, the message envelope, topic names and the message type registry, all as immutable Java records |
 | `libs/domain-common` | `TransitionResult`, the sealed result type returned by every aggregate transition |
 | `libs/outbox` | Transactional outbox in three modules: `outbox-core` (framework-free), `outbox-spring-boot-autoconfigure` (JDBC adapter, Kafka publisher, relay scheduler, Flyway migration for `outbox_event`) and `outbox-spring-boot-starter` |
-| `libs/observability` | Actuator and OpenTelemetry wiring |
+| `libs/observability` | Actuator, Prometheus metrics and OpenTelemetry wiring |
 
 ## Messaging
 
@@ -198,7 +198,7 @@ The reasoning behind each decision, the full message catalog and the open questi
 | Language and framework | Java 21, Spring Boot 4.1, Spring Kafka, Spring Data JPA |
 | Messaging | Apache Kafka 4.1 (KRaft, no ZooKeeper) |
 | Storage | PostgreSQL 17 with Flyway migrations, Redis 7 (GEO, sorted sets) |
-| Observability | Micrometer Tracing, OpenTelemetry, Jaeger |
+| Observability | Micrometer, Prometheus, Grafana, OpenTelemetry, Jaeger |
 | API documentation | springdoc-openapi, Swagger UI |
 | Build | Maven multi-module |
 | Local infrastructure | Docker Compose |
@@ -227,6 +227,8 @@ make up
 | PostgreSQL | `localhost:5434` | User `courier_admin`, password `courier_secret`; one database per service is created on first start |
 | Redis | `localhost:6379` | Live courier locations |
 | Jaeger UI | http://localhost:16686 | Traces; OTLP endpoint on `localhost:4318` |
+| Grafana | http://localhost:3000 | Dashboard of all services, no login needed |
+| Prometheus | http://localhost:9090 | Metrics of the last 7 days; `/targets` shows which services it can read |
 | Swagger UI | http://localhost:8089 | OpenAPI docs of the REST services |
 
 | Target | Effect |
@@ -321,6 +323,7 @@ Both calls are idempotent: repeating one returns `200`, and an invalid transitio
 │   ├── outbox/                 transactional outbox: core, autoconfigure, starter
 │   └── observability/          actuator and OpenTelemetry
 ├── deploy/compose/             local infrastructure
+├── deploy/observability/       Prometheus targets, Grafana dashboard
 ├── docs/architecture.md        design document
 └── tools/CourierSimulator.java standalone courier phone simulator
 ```
