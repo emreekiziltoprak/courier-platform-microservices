@@ -99,6 +99,243 @@
       }
     },
     {
+      "id": 12,
+      "type": "bargauge",
+      "title": "Orders by step",
+      "description": "How many orders reached each step in the selected time range. The step where the bar gets shorter is where orders are lost or stuck. The number is an estimate and can be off by one.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(order_total{event=\"created\"}[$__range]))",
+          "legendFormat": "created",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(order_total{event=\"stock_reserved\"}[$__range]))",
+          "legendFormat": "stock reserved",
+          "instant": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(order_total{event=\"payment_authorized\"}[$__range]))",
+          "legendFormat": "payment authorized",
+          "instant": true
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(order_total{event=\"courier_assigned\"}[$__range]))",
+          "legendFormat": "courier assigned",
+          "instant": true
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(order_total{event=\"delivery_assigned\"}[$__range]))",
+          "legendFormat": "delivery assigned",
+          "instant": true
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(order_total{event=\"picked_up\"}[$__range]))",
+          "legendFormat": "picked up",
+          "instant": true
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(order_total{event=\"completed\"}[$__range]))",
+          "legendFormat": "completed",
+          "instant": true
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(order_total{event=\"cancelling\"}[$__range]))",
+          "legendFormat": "cancelling",
+          "instant": true
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(order_total{event=\"cancelled\"}[$__range]))",
+          "legendFormat": "cancelled",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "valueMode": "text",
+        "showUnfilled": false,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Orders per minute",
+      "description": "Created should be followed by completed. If created goes on and completed stops, orders are stuck somewhere.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (event) (rate(order_total{event=~\"created|completed|cancelled\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{event}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "No data yet",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "created"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cancelled"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "completed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00a888"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
       "id": 2,
       "type": "timeseries",
       "title": "Requests per second",
@@ -109,7 +346,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 4,
+        "y": 13,
         "w": 6,
         "h": 8
       },
@@ -257,7 +494,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 4,
+        "y": 13,
         "w": 6,
         "h": 8
       },
@@ -405,7 +642,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 4,
+        "y": 13,
         "w": 6,
         "h": 8
       },
@@ -553,7 +790,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 4,
+        "y": 13,
         "w": 6,
         "h": 8
       },
@@ -701,7 +938,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 12,
+        "y": 21,
         "w": 6,
         "h": 8
       },
@@ -850,7 +1087,7 @@
       },
       "gridPos": {
         "x": 6,
-        "y": 12,
+        "y": 21,
         "w": 6,
         "h": 8
       },
@@ -998,7 +1235,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 12,
+        "y": 21,
         "w": 6,
         "h": 8
       },
@@ -1146,7 +1383,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 12,
+        "y": 21,
         "w": 6,
         "h": 8
       },
@@ -1294,7 +1531,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 29,
         "w": 12,
         "h": 8
       },
@@ -1442,7 +1679,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 20,
+        "y": 29,
         "w": 12,
         "h": 8
       },
