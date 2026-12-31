@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: courier-service
+  config:
+    import: classpath:observability.yml
   datasource:
     url: jdbc:postgresql://localhost:5434/courier_db
     username: courier_admin

@@ -3,6 +3,8 @@ server:
 spring:
   application:
     name: order-service
+  config:
+    import: classpath:observability.yml
   datasource:
     url: jdbc:postgresql://localhost:5434/order_db
     username: courier_admin
