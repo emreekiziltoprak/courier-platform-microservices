@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: delivery-service
+  config:
+    import: classpath:observability.yml
   datasource:
     url: jdbc:postgresql://localhost:5434/delivery_db
     username: courier_admin

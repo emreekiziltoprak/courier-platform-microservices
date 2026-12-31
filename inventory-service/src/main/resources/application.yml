@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: inventory-service
+  config:
+    import: classpath:observability.yml
   datasource:
     url: jdbc:postgresql://localhost:5434/inventory_db
     username: courier_admin
