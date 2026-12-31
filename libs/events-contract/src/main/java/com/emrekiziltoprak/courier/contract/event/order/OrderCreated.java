@@ -2,6 +2,7 @@ package com.emrekiziltoprak.courier.contract.event.order;
 
 import com.emrekiziltoprak.courier.contract.MessageType;
 import com.emrekiziltoprak.courier.contract.event.Event;
+import com.emrekiziltoprak.courier.contract.geo.Location;
 import com.emrekiziltoprak.courier.contract.payment.Amount;
 
 import java.util.Objects;
@@ -12,8 +13,8 @@ public record OrderCreated(
         UUID orderId,
         UUID customerId,
         Amount totalAmount,
-        String pickupAddress,
-        String deliveryAddress
+        Location pickupAddress,
+        Location deliveryAddress
 ) implements Event {
 
     public OrderCreated {
