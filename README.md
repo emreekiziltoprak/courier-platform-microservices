@@ -135,10 +135,10 @@ stateDiagram-v2
 |---|---|---|---|---|
 | **order-service** | 8081 | Order lifecycle, saga orchestrator, in-process pricing, courier wait deadline | `order_db` | `POST /orders` |
 | **inventory-service** | 8085 | Stock and per-order reservations | `inventory_db` | `POST /stocks/{productId}/restock` |
-| **payment-service** | – | Authorize, capture and cancel against a bank gateway | `payment_db` | none, Kafka only |
+| **payment-service** | 8082 | Authorize, capture and cancel against a bank gateway | `payment_db` | none, Kafka only |
 | **courier-service** | 8083 | Fleet, availability, live locations, courier assignment | `courier_db`, Redis | `POST /api/v1/courier`, `GET /api/v1/courier`, `POST /api/v1/courier/{id}/online`, `POST /api/v1/courier/{id}/location` |
 | **delivery-service** | 8084 | Physical task: assigned, picked up, delivered | `delivery_db` | `GET /api/v1/deliveries/{id}`, `POST /api/v1/deliveries/{id}/pickup`, `POST /api/v1/deliveries/{id}/deliver` |
-| **notification-service** | – | Customer notifications from events | `notification_db` | planned |
+| **notification-service** | 8086 | Customer notifications from events | `notification_db` | planned |
 | **tracking-service** | – | Tracking read model | – | planned |
 
 Every service with an HTTP API serves an OpenAPI description at `/v3/api-docs`.

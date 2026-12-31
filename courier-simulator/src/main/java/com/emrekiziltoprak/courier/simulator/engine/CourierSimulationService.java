@@ -1,6 +1,5 @@
 package com.emrekiziltoprak.courier.simulator.engine;
 
-import com.emrekiziltoprak.courier.courierservice.model.Courier;
 import com.emrekiziltoprak.courier.simulator.model.CourierState;
 import com.emrekiziltoprak.courier.simulator.movement.MovementStrategy;
 import com.emrekiziltoprak.courier.simulator.movement.RandomWalkMovement;
