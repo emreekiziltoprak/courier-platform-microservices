@@ -17,6 +17,7 @@ import com.emrekiziltoprak.courier.courierservice.model.*;
 import com.emrekiziltoprak.courier.courierservice.redis.CourierRedisState;
 import com.emrekiziltoprak.courier.courierservice.redis.CourierRedisStore;
 import com.emrekiziltoprak.courier.courierservice.repository.CourierRepository;
+import com.emrekiziltoprak.courier.courierservice.utils.CourierSummaryCalculator;
 import com.emrekiziltoprak.courier.domain.TransitionResult;
 import com.emrekiziltoprak.courier.outbox.OutboxWriter;
 import jakarta.transaction.Transactional;
@@ -29,6 +30,7 @@ import org.springframework.data.geo.GeoResults;
 import org.springframework.data.redis.connection.RedisGeoCommands;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -50,6 +52,7 @@ public class CourierService {
     private final CourierRepository repository;
     private final CourierMapper mapper;
     private final CourierRedisStore locationStore;
+    private final CourierSummaryCalculator courierSummaryCalculator;
 
     @Transactional
     public void assign(AssignCourier command) {
@@ -116,6 +119,13 @@ public class CourierService {
         return courierPage.map(mapper::toCourierResponse);
     }
 
+    /**
+     * get nearest couriers by km with limit using redis geo search + value by key
+     * @param center
+     * @param radiusKm
+     * @param limit
+     * @return
+     */
     public List<NearbyCourier> findNearby(Location center, double radiusKm, int limit) {
         Objects.requireNonNull(center, "center cant be null");
         GeoResults<RedisGeoCommands.GeoLocation<String>> results =
@@ -186,4 +196,14 @@ public class CourierService {
         }
 
     }
+
+    public CourierSummaryResponse calculateCourierSummary(int limit) {
+        List<CourierRedisState> courierRedisStates = locationStore.findAllStates();
+        try {
+            return courierSummaryCalculator.calculateCourierSummary(courierRedisStates);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
 }
