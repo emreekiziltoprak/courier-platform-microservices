@@ -6,12 +6,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.geo.*;
 import org.springframework.data.redis.connection.RedisGeoCommands;
+import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.domain.geo.GeoReference;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -24,6 +27,8 @@ import java.util.UUID;
 @Repository
 @RequiredArgsConstructor
 public class CourierRedisStore {
+    private static final int SCAN_BATCH_SIZE = 500;
+
     private final StringRedisTemplate redis;
     private final ObjectMapper mapper;
 
@@ -83,9 +88,26 @@ public class CourierRedisStore {
         return mapper.readValue(jsonValue, CourierRedisState.class);
     }
 
+    public List<CourierRedisState> findAllStates() {
+        List<String> keys;
+        ScanOptions options = ScanOptions.scanOptions()
+                .match(CourierRedisKeys.STATE_PATTERN)
+                .count(SCAN_BATCH_SIZE)
+                .build();
+
+        try (Cursor<String> cursor = redis.scan(options)) {
+            keys = cursor.stream().distinct().toList();
+        }
+
+        return redis.opsForValue().multiGet(keys).stream()
+                .filter(Objects::nonNull)
+                .map(json -> mapper.readValue(json, CourierRedisState.class))
+                .toList();
+    }
+
     /**
      * clean courier location and last seen before thresold
-     *
+     * only removes GEO_AVAILABLE AND LAST_SEEN records, keeps offline couriers in STATE
      * @param threshold
      * @return
      */

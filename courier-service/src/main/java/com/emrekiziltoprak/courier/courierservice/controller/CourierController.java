@@ -1,13 +1,7 @@
 package com.emrekiziltoprak.courier.courierservice.controller;
 
 import com.emrekiziltoprak.courier.contract.geo.Location;
-import com.emrekiziltoprak.courier.courierservice.model.AddCourierRequest;
-import com.emrekiziltoprak.courier.courierservice.model.AddCourierResponse;
-import com.emrekiziltoprak.courier.courierservice.model.CourierDetailResponse;
-import com.emrekiziltoprak.courier.courierservice.model.CourierResponse;
-import com.emrekiziltoprak.courier.courierservice.model.GoOnlineRequest;
-import com.emrekiziltoprak.courier.courierservice.model.LocationUpdateRequest;
-import com.emrekiziltoprak.courier.courierservice.model.NearbyCourier;
+import com.emrekiziltoprak.courier.courierservice.model.*;
 import com.emrekiziltoprak.courier.courierservice.service.CourierService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -74,6 +68,13 @@ public class CourierController {
     ) {
         courierService.updateLocation(courierId, request);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/summary")
+    public ResponseEntity<CourierSummaryResponse> getCouriersSummary(
+            @RequestParam(defaultValue = "10") int limit
+    ) {
+        return ResponseEntity.ok(courierService.calculateCourierSummary(limit));
     }
 
 }
