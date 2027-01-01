@@ -200,7 +200,7 @@ public class CourierService {
     public CourierSummaryResponse calculateCourierSummary(int limit) {
         List<CourierRedisState> courierRedisStates = locationStore.findAllStates();
         try {
-            return courierSummaryCalculator.calculateCourierSummary(courierRedisStates);
+            return courierSummaryCalculator.calculateCourierSummary(courierRedisStates, limit);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

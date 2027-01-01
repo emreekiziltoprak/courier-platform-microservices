@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -27,7 +28,7 @@ public class CourierSummaryCalculator {
         this.h3 = h3;
     }
 
-    public CourierSummaryResponse calculateCourierSummary(List<CourierRedisState> courierState) throws IOException {
+    public CourierSummaryResponse calculateCourierSummary(List<CourierRedisState> courierState, int limit) throws IOException {
 
         AtomicInteger liveCouriers = new AtomicInteger(0);
         AtomicInteger downCouriers = new AtomicInteger(0);
@@ -84,7 +85,10 @@ public class CourierSummaryCalculator {
             }
         }
 
-        List<AreaSummary> areaSummaryList = areaInfo.values().stream().toList();
+        List<AreaSummary> areaSummaryList = areaInfo.values().stream()
+                .sorted(Comparator.comparingInt(AreaSummary::available))
+                .limit(limit)
+                .toList();
 
         return new CourierSummaryResponse(generatedAt, liveCouriers.get(), downCouriers.get(), areaSummaryList);
     }
